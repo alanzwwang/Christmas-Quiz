@@ -61,11 +61,13 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .timer{width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:26px;font-weight:700;margin-bottom:14px}
 .timer.low{background:var(--red);color:#fff;animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:scale(1.12)}}
-.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(820px,100%);position:relative}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(820px,100%);position:relative}
 .ans{min-height:110px;border:0;border-radius:12px;color:#fff;font-size:clamp(16px,3.6vw,22px);font-weight:600;padding:14px;
   display:flex;align-items:center;gap:12px;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.28);transition:transform .25s;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-width:0;word-break:break-word;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 .ans .sh{font-size:30px;flex:0 0 auto}
+.ans span:last-child{min-width:0;flex:1 1 auto}
+@media (max-width:420px){.ans{padding:10px;gap:8px}.ans .sh{font-size:22px}.answers{gap:8px}}
 .ans:active{transform:translateY(4px)}
 .a0{background:var(--a0)}.a1{background:var(--a1)}.a2{background:var(--a2)}.a3{background:var(--a3)}
 .answers.locked .ans{pointer-events:none}
@@ -154,7 +156,7 @@ select{max-width:100%;min-width:0;width:100%}
 .lb{width:min(560px,100%);display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .lbrow{display:flex;justify-content:space-between;background:#fff;color:var(--ink);border-radius:10px;padding:12px 16px;font-size:20px;font-weight:600;animation:pop .3s}
 .lbrow:first-child{background:var(--gold)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:900px;margin-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:900px;margin-top:10px}
 .tile{border-radius:12px;color:#fff;padding:14px;font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;min-height:76px;text-align:left}
 .tile .cnt{margin-left:auto;font-size:24px}
 .tile.dim{opacity:.35}
@@ -1012,7 +1014,15 @@ const MUSIC = (()=>{
 
   /* ---- recorded tracks (files published with the page); the synthesized arrangement plays until they load ---- */
   const FILES={dramatic:{url:'dramatic.mp3', gain:.5}, intense:{url:'intense.mp3', gain:1.3}, happy:{url:'happy.mp3', gain:.33}, regular:{url:'regular.mp3', gain:.62}, cheerful:{url:'cheerful.mp3', gain:.67}, exciting:{url:'exciting.mp3', gain:.3}, calming:{url:'calming.mp3', gain:.4}, slow:{url:'slow.mp3', gain:.43}};
-  const bufs={}; let fileSrc=null, fileGain=null;
+  const bufs={}; let fileSrc=null, fileGain=null, fileEl=null;
+  /* Browsers block reading files when the page itself was opened from disk (double-clicked).
+     In that case the song plays through a plain audio player instead, which they do allow. */
+  function playFileEl(key){ if(curKey!==key) return;
+    try{ const a=new Audio(FILES[key].url); a.loop=true; a.volume=Math.min(1, FILES[key].gain*(cur? cur.vol : .85)); a.muted=muted;
+      const p=a.play(); const go=()=>{ if(curKey!==key){ a.pause(); return; } if(timer){ clearInterval(timer); timer=null; } cur=null; fileEl=a;
+        timer=setInterval(()=>{ if(fileEl) try{ fileEl.playbackRate=1+(speed()-1)*.35; }catch(e){} },150); };
+      if(p && p.then) p.then(go).catch(()=>{}); else go();
+    }catch(e){} }
   function loadFile(k){ if(!bufs[k]) bufs[k]=fetch(FILES[k].url).then(r=>{ if(!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
       .then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))).catch(e=>{ bufs[k]=null; throw e; });
     return bufs[k]; }
@@ -1031,12 +1041,13 @@ const MUSIC = (()=>{
   function stopNow(){ if(timer){ clearInterval(timer); timer=null; }
     if(bus && ctx){ const b=bus, s=send, now=ctx.currentTime; try{ b.gain.cancelScheduledValues(now); b.gain.setValueAtTime(Math.max(b.gain.value,0.0001),now); b.gain.exponentialRampToValueAtTime(0.0001,now+.45); }catch(e){}
       const fs=fileSrc; setTimeout(()=>{ try{ if(fs) fs.stop(); b.disconnect(); s.disconnect(); }catch(e){} },1000); }
-    fileSrc=null; fileGain=null; bus=null; send=null; fx=null; cur=null; }
+    if(fileEl){ const a=fileEl; let v=a.volume; const iv=setInterval(()=>{ v-=.08; if(v<=0){ clearInterval(iv); try{ a.pause(); }catch(e){} } else try{ a.volume=v; }catch(e){} },40); }
+    fileSrc=null; fileGain=null; fileEl=null; bus=null; send=null; fx=null; cur=null; }
   function start(key){ stopNow(); curKey=key; for(const k in bufs) if(k!==key) delete bufs[k]; if(!TRACKS[key] || !ensure()) return;
     cur=compile(key); step=0; accel=1; makeBus(cur);
     const now=ctx.currentTime; bus.gain.setValueAtTime(0.0001,now); bus.gain.exponentialRampToValueAtTime(cur.vol,now+.6);
     nextT=now+.1; timer=setInterval(tick,25); tick();
-    if(FILES[key]) loadFile(key).then(buf=>playFile(key,buf)).catch(()=>{}); }
+    if(FILES[key]) loadFile(key).then(buf=>playFile(key,buf)).catch(()=>playFileEl(key)); }
   function tick(){ if(!cur||!ctx) return; const now=ctx.currentTime; if(nextT<now-.1) nextT=now+.05; let guard=0;
     while(nextT<now+.2 && guard++<64){ const spb=60/(cur.bpm*speed()), evs=cur.ev[step];
       if(evs && !muted) for(const e of evs) fire(e,nextT,spb);
@@ -1054,93 +1065,186 @@ const MUSIC = (()=>{
     want(k){ wantKey = TRACKS[k]? k : 'off'; if(unlocked && wantKey!==curKey) start(wantKey); },
     unlock(){ const c=audio(); if(!c) return; if(!unlocked){ unlocked=true; ensure(); if(wantKey!==curKey) start(wantKey); } },
     setSpeed(x){ ext = (x==null)? null : x; },
-    setMuted(b){ muted=!!b; try{ localStorage.setItem('jq-mute', muted?'1':'0'); }catch(e){} if(master&&ctx){ try{ master.gain.setTargetAtTime(muted?0:1, ctx.currentTime, .05); }catch(e){} } },
+    setMuted(b){ muted=!!b; try{ localStorage.setItem('jq-mute', muted?'1':'0'); }catch(e){} if(fileEl) try{ fileEl.muted=muted; }catch(e){} if(master&&ctx){ try{ master.gain.setTargetAtTime(muted?0:1, ctx.currentTime, .05); }catch(e){} } },
     isMuted(){ return muted; },
     current(){ return curKey; },
+    source(){ return fileSrc? 'recording' : fileEl? 'recording (audio player)' : cur? 'built-in' : 'none'; },
   };
 })();
 
 /* ================= NETWORK FOR STANDALONE HOSTING (GitHub Pages etc.) =================
-   Outside Claude there is no built-in live room, so the host's browser acts as the game server and
-   players connect to it peer-to-peer through PeerJS (free public broker + relay servers, no account).
-   peerRoom() offers the same calls as Claude's room (emit / on / presence / peers / onPeers / leave),
-   so the rest of the game code works unchanged. */
-const PEERJS_VERSION='1.5.5';
-let curGuest=null;
-function peerRoom(){
-  const QP=new URLSearchParams(location.search);
-  /* ?peerhost=… lets you point at your own PeerJS server (used for testing) */
-  const OPTS = QP.get('peerhost') ? {host:QP.get('peerhost'), port:+(QP.get('peerport')||9000), path:QP.get('peerpath')||'/', secure:QP.get('peersecure')==='1', config:{iceServers:[]}} : {debug:0};
-  const LIBS = QP.get('peerlib') ? [QP.get('peerlib')] : [`https://unpkg.com/peerjs@${PEERJS_VERSION}/dist/peerjs.min.js`, `https://cdn.jsdelivr.net/npm/peerjs@${PEERJS_VERSION}/dist/peerjs.min.js`];
-  let libP=null;
-  function loadLib(){ if(window.Peer) return Promise.resolve(); if(libP) return libP;
-    libP=(async()=>{ for(const src of LIBS){ try{ await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); if(window.Peer) return; }catch(e){} }
-      libP=null; throw {code:'nolib', message:'Could not load the connection library'}; })();
-    return libP; }
-  const ID = name => 'jinglequiz-xmas-'+String(name).replace(/[^a-z0-9-]/gi,'');
-  function openPeer(id){ return new Promise((res,rej)=>{ let p; try{ p = id? new Peer(id, OPTS) : new Peer(OPTS); }catch(e){ rej({code:'fail'}); return; }
-    const to=setTimeout(()=>{ rej({code:'fail'}); try{ p.destroy(); }catch(e){} }, 15000);
-    p.on('open',()=>{ clearTimeout(to); res(p); });
-    p.on('error',e=>{ if(!p.open){ clearTimeout(to); rej({code: e && e.type==='unavailable-id' ? 'taken' : 'fail'}); try{ p.destroy(); }catch(_){} } }); }); }
-  let guestPeer=null;
-  async function getGuestPeer(){
-    if(guestPeer && !guestPeer.destroyed){ if(guestPeer.disconnected){ try{ guestPeer.reconnect(); }catch(e){} } return guestPeer; }
-    guestPeer=await openPeer(null);
-    guestPeer.on('error', e=>{ if(e && e.type==='peer-unavailable' && curGuest) curGuest.fail(); });
-    guestPeer.on('disconnected', ()=>{ setTimeout(()=>{ try{ if(!guestPeer.destroyed) guestPeer.reconnect(); }catch(e){} },1000); });
-    return guestPeer; }
-  const me = (p, mine) => ({peer:p.id, presence:Object.assign({},mine), isMe:true, sameTab:true, kind:'viewer', guest:false, by:null, updatedAt:Date.now()});
+   Outside Claude there is no built-in live room, so every device talks through free public message
+   relays (MQTT servers, reached over secure WebSockets). Each device connects to several relays at once:
+   if one relay is down or blocked on a network, the others carry the game. No account, nothing to install.
+   Anyone can send to a public relay, so the host signs everything it sends with a key that only unlocks
+   with the host code. Players ignore anything without a valid host signature, so nobody else can send
+   trolls, messages or fake games.
+   relayRoom() offers the same calls as Claude's room (emit / on / presence / peers / onPeers / leave),
+   so the rest of the game works unchanged. */
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://test.mosquitto.org:8081'];
+const RELAY_NS='jinglequiz-xmas-v1/';
+/* The host's public signing key, and its private half locked with the host code (PBKDF2 + AES-GCM). */
+const HOST_SEAL={x:'uLNvZ9Z6MnPpeJiDmYf4vqhhe_AgsDquJOIH5syUU-U', y:'c0nwaPQWeNL2jLaYZ4YRJxR_r05orMBGOravq8Vvyas', s:'olwoyGR7SOvrb4fY+viEKA==', i:'z67UBbSg34dGRyHF', c:'MdsNgpj/MOPnHkQm5JL9H8p64D7WCw9RHef2xWV3hV1EV3yczqorcdGhI7fc/dWYFBKbo39SgyM+ZBs=', n:600000};
+const ECDSA_KEY={name:'ECDSA', namedCurve:'P-256'}, ECDSA_SIG={name:'ECDSA', hash:'SHA-256'};
+const HOSTKEY={sign:null, pub:null};
 
-  function hostRoom(peer){
-    const guests=new Map(); let mine={}, ph=[], handlers={};
-    const list = () => [me(peer,mine)].concat([...guests.values()].map(g=>({peer:g.peer, presence:g.presence, isMe:false, sameTab:false, kind:'viewer', guest:false, by:null, updatedAt:g.updatedAt})));
-    const fire = (joined,left) => { const ps=list(); ph.forEach(h=>{ try{ h({peers:ps, joined:joined||[], left:left||[], updated:[]}); }catch(e){} }); };
-    const drop = id => { const g=guests.get(id); if(!g) return; guests.delete(id); try{ g.conn.close(); }catch(e){} fire([],[{peer:g.peer}]); };
-    peer.on('connection', conn=>{
-      conn.on('open', ()=>{ guests.set(conn.connectionId,{conn, peer:conn.peer, presence:{}, updatedAt:Date.now(), seen:Date.now()}); fire([{peer:conn.peer}]); });
-      conn.on('data', d=>{ const g=guests.get(conn.connectionId); if(!g || !d) return; g.seen=Date.now();
-        if(d.t==='pr' && d.p && typeof d.p==='object' && !Array.isArray(d.p)){ g.presence=d.p; g.updatedAt=Date.now(); fire(); } });
-      conn.on('close', ()=>drop(conn.connectionId)); conn.on('error', ()=>drop(conn.connectionId)); });
-    peer.on('disconnected', ()=>{ setTimeout(()=>{ try{ if(!peer.destroyed) peer.reconnect(); }catch(e){} },1000); });
-    /* a player whose device goes quiet (closed, asleep, offline) is dropped after 7 seconds */
-    const watch=setInterval(()=>{ const now=Date.now(); for(const [id,g] of guests) if(now-g.seen>7000) drop(id); },1000);
-    return { name:peer.id,
-      emit(topic,data){ const msg={t:'ev', topic, data}; for(const g of guests.values()){ try{ g.conn.send(msg); }catch(e){} }
-        (handlers[topic]||[]).forEach(h=>{ try{ h({topic, data, peer:peer.id, isMe:true, sameTab:true, kind:'viewer', guest:false, by:null}); }catch(e){} }); return Promise.resolve(); },
+function rid(n){ let s=''; try{ const a=crypto.getRandomValues(new Uint8Array(n)); for(let i=0;i<n;i++) s+=(a[i]%36).toString(36); }catch(e){ for(let i=0;i<n;i++) s+=Math.floor(Math.random()*36).toString(36); } return s; }
+function unb64(s){ const t=atob(s), u=new Uint8Array(t.length); for(let i=0;i<t.length;i++) u[i]=t.charCodeAt(i); return u; }
+function tob64(u){ let s=''; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }
+/* Unlocks the host's signing key. Fails (throws) if the code is wrong. */
+async function unsealHost(code){
+  const S=crypto.subtle;
+  const base=await S.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  const aes=await S.deriveKey({name:'PBKDF2', salt:unb64(HOST_SEAL.s), iterations:HOST_SEAL.n, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const d=new TextDecoder().decode(await S.decrypt({name:'AES-GCM', iv:unb64(HOST_SEAL.i)}, aes, unb64(HOST_SEAL.c)));
+  HOSTKEY.sign=await S.importKey('jwk', {kty:'EC', crv:'P-256', x:HOST_SEAL.x, y:HOST_SEAL.y, d, ext:false}, ECDSA_KEY, false, ['sign']);
+  return true;
+}
+function hostPub(){ return HOSTKEY.pub || (HOSTKEY.pub=crypto.subtle.importKey('jwk', {kty:'EC', crv:'P-256', x:HOST_SEAL.x, y:HOST_SEAL.y, ext:true}, ECDSA_KEY, false, ['verify'])); }
+
+/* A tiny MQTT 3.1.1 client (QoS 0) over one WebSocket. It reconnects on its own until close(). */
+function mqttLink(url, o){
+  const E=new TextEncoder(), D=new TextDecoder();
+  let ws=null, inb=null, up=false, dead=false, retryT=null, lastIn=0, openedAt=0, lastPing=0, delay=700, pid=0;
+  const L={url, conn:null, up:()=>up, pub, close};
+  const str=s=>{ const b=E.encode(s), u=new Uint8Array(b.length+2); u[0]=b.length>>8; u[1]=b.length&255; u.set(b,2); return u; };
+  function pkt(first, parts){ let n=0; for(const p of parts) n+=p.length;
+    const h=[first]; let x=n; do{ let d=x%128; x=Math.floor(x/128); if(x>0) d+=128; h.push(d); }while(x>0);
+    const u=new Uint8Array(h.length+n); u.set(h,0); let at=h.length; for(const p of parts){ u.set(p,at); at+=p.length; } return u; }
+  function send(u){ try{ ws.send(u); return true; }catch(e){ return false; } }
+  function open(){ if(dead) return;
+    L.conn=rid(8);
+    let s; try{ s=new WebSocket(url, ['mqtt']); }catch(e){ later(); return; }
+    ws=s; s.binaryType='arraybuffer'; inb=null; up=false; openedAt=Date.now(); lastIn=openedAt;
+    s.onopen=()=>{ if(ws!==s) return;
+      let fl=2; const pay=[str('jq'+rid(18))], w=o.will && o.will(L.conn);
+      if(w){ fl+=4; pay.push(str(w.topic), str(w.text)); }
+      send(pkt(16, [str('MQTT'), [4, fl, 0, 30]].concat(pay))); };
+    s.onmessage=ev=>{ if(ws===s && typeof ev.data!=='string') data(new Uint8Array(ev.data)); };
+    s.onclose=s.onerror=()=>{ if(ws===s) lost(); }; }
+  function data(chunk){ lastIn=Date.now();
+    let b=chunk; if(inb){ b=new Uint8Array(inb.length+chunk.length); b.set(inb,0); b.set(chunk,inb.length); }
+    let i=0;
+    for(;;){ if(b.length-i<2) break;
+      let n=0, mul=1, j=i+1, ok=false;
+      while(j<b.length && j<i+5){ const d=b[j++]; n+=(d&127)*mul; mul*=128; if(d<128){ ok=true; break; } }
+      if(!ok){ if(j>=i+5){ lost(); return; } break; }
+      if(b.length<j+n) break;
+      const cur=ws; handle(b[i], b.subarray(j,j+n)); if(ws!==cur || !ws) return;
+      i=j+n; }
+    inb = i<b.length ? b.slice(i) : null; }
+  function handle(h, body){ const t=h>>4;
+    if(t===2){ if(body.length<2 || body[1]!==0){ lost(); return; }
+      up=true; delay=700;
+      if(o.subs && o.subs.length){ pid=pid%60000+1; const parts=[[pid>>8, pid&255]]; for(const f of o.subs) parts.push(str(f), [0]); send(pkt(130, parts)); }
+      if(o.onUp) o.onUp(L); }
+    else if(t===3){ if(body.length<2) return; const q=(h>>1)&3, tl=(body[0]<<8)+body[1]; let p=2+tl;
+      if(q>0){ if(body.length<p+2) return; send(new Uint8Array([q===1?64:80, 2, body[p], body[p+1]])); p+=2; }
+      if(o.onMsg) o.onMsg(D.decode(body.subarray(2,2+tl)), D.decode(body.subarray(p)), L); }
+    else if(t===6 && body.length>=2) send(new Uint8Array([112, 2, body[0], body[1]])); }
+  function lost(){ const s=ws, was=up; ws=null; up=false; inb=null;
+    if(s){ s.onopen=s.onmessage=s.onclose=s.onerror=null; try{ s.close(); }catch(e){} }
+    if(was && o.onDown) o.onDown(L);
+    later(); }
+  function later(){ if(dead) return; clearTimeout(retryT); retryT=setTimeout(open, delay+Math.random()*400); delay=Math.min(10000, Math.round(delay*1.7)); }
+  function pub(topic, text){ if(!up || !ws) return false; return send(pkt(48, [str(topic), E.encode(text)])); }
+  function close(){ dead=true; clearInterval(tick); clearTimeout(retryT); const s=ws; ws=null;
+    if(s){ if(up){ try{ s.send(new Uint8Array([224,0])); }catch(e){} } s.onopen=s.onmessage=s.onclose=s.onerror=null; try{ s.close(); }catch(e){} }
+    up=false; }
+  /* keep-alive: ping every 10 s; a link that hears nothing for 25 s (or can't finish connecting in 10 s) starts over */
+  const tick=setInterval(()=>{ if(dead || !ws) return; const now=Date.now();
+    if(!up){ if(now-openedAt>10000) lost(); return; }
+    if(now-lastIn>25000){ lost(); return; }
+    if(now-lastPing>10000){ lastPing=now; send(new Uint8Array([192,0])); } }, 1000);
+  open();
+  return L;
+}
+
+let RELAY_ME=null;   /* this page's connection id: stays the same when a relay drops and comes back */
+function relayRoom(){
+  const QP=new URLSearchParams(location.search), testing=['localhost','127.0.0.1'].includes(location.hostname);
+  const URLS=(testing && QP.get('relays')) ? QP.get('relays').split(',') : RELAYS;
+  const me=RELAY_ME || (RELAY_ME=rid(12)), E=new TextEncoder();
+  const peerOf=(peer, presence, extra)=>Object.assign({peer, presence, isMe:false, sameTab:false, kind:'viewer', guest:false, by:null, updatedAt:Date.now()}, extra||{});
+  const firstUp=(links, ms)=>new Promise((res,rej)=>{ const t0=Date.now(), iv=setInterval(()=>{
+    if(links.some(L=>L.up())){ clearInterval(iv); res(); } else if(Date.now()-t0>ms){ clearInterval(iv); rej({code:'fail', message:'Could not reach any relay server'}); } },100); });
+
+  /* HOST: signs and sends to every relay; hears players' "I'm here" messages from any relay */
+  async function hostRoom(name){
+    if(!HOSTKEY.sign) throw {code:'nokey', message:'Log in as the host first'};
+    const base=RELAY_NS+name, pre=base+'/p/';
+    const guests=new Map(); let links=[], mine={}, ph=[], handlers={}, seq=0, chain=Promise.resolve(), closed=false;
+    const list=()=>[peerOf('host', Object.assign({},mine), {isMe:true, sameTab:true})].concat([...guests.values()].map(g=>peerOf(g.id, g.presence, {updatedAt:g.upd})));
+    const fire=(joined,left)=>{ if(closed) return; const ps=list(); ph.forEach(h=>{ try{ h({peers:ps, joined:joined||[], left:left||[], updated:[]}); }catch(e){} }); };
+    const drop=id=>{ if(guests.delete(id)) fire([],[{peer:id}]); };
+    function onMsg(topic, text, L){
+      if(closed || topic.slice(0,pre.length)!==pre || text.length>2000) return;
+      const id=topic.slice(pre.length); if(!/^[a-z0-9]{4,24}$/.test(id)) return;
+      let m; try{ m=JSON.parse(text); }catch(e){ return; } if(!m || typeof m!=='object') return;
+      const bi=links.indexOf(L), now=Date.now(); let g=guests.get(id);
+      if(m.gone){ if(g && g.links[bi] && g.links[bi].c===m.gone){ delete g.links[bi]; if(!Object.keys(g.links).length) drop(id); } return; }
+      if(!m.p || typeof m.p!=='object' || Array.isArray(m.p) || typeof m.s!=='number') return;
+      let joined=false; if(!g){ g={id, presence:{}, upd:now, s:-1, links:{}}; guests.set(id,g); joined=true; }
+      g.links[bi]={c:m.c, seen:now};
+      if(m.s>g.s){ g.s=m.s; if(joined || JSON.stringify(g.presence)!==JSON.stringify(m.p)){ g.presence=m.p; g.upd=now; fire(joined?[{peer:id}]:[]); } } }
+    links=URLS.map(u=>mqttLink(u, {subs:[pre+'+'], onMsg}));
+    /* a player is gone once no relay has heard from them for 9 seconds (they send "I'm here" every 3 s) */
+    const sweep=setInterval(()=>{ const now=Date.now(); for(const [id,g] of guests){ for(const k in g.links) if(now-g.links[k].seen>9000) delete g.links[k]; if(!Object.keys(g.links).length) drop(id); } },1000);
+    function publish(topic, data){
+      const q=seq=Math.max(seq+1, Date.now()), body=JSON.stringify({g:name, q, t:topic, d:data});
+      const p=chain.then(async()=>{ const sig=new Uint8Array(await crypto.subtle.sign(ECDSA_SIG, HOSTKEY.sign, E.encode(body)));
+        const msg=JSON.stringify({b:body, s:tob64(sig)}); let sent=0; for(const L of links) if(L.pub(base+'/h', msg)) sent++;
+        if(!sent) throw {code:'offline', message:'Not connected to any relay'}; });
+      chain=p.catch(()=>{}); return p; }
+    const room={ name,
+      emit(topic,data){ const p=publish(topic,data); (handlers[topic]||[]).forEach(h=>{ try{ h({topic, data, peer:'host', isMe:true, sameTab:true, kind:'viewer', guest:false, by:null}); }catch(e){} }); return p; },
       on(topic,h){ (handlers[topic]=handlers[topic]||[]).push(h); return ()=>{ handlers[topic]=(handlers[topic]||[]).filter(x=>x!==h); }; },
       presence(patch){ for(const k in patch){ if(patch[k]===null) delete mine[k]; else mine[k]=patch[k]; } fire(); return Promise.resolve(); },
       peers:list,
       onPeers(h){ ph.push(h); setTimeout(()=>{ try{ const ps=list(); h({peers:ps, joined:ps, left:[], updated:[]}); }catch(e){} },0); return ()=>{ ph=ph.filter(x=>x!==h); }; },
-      connected:()=>!peer.disconnected,
-      leave(){ clearInterval(watch); for(const g of guests.values()){ try{ g.conn.close(); }catch(e){} } guests.clear(); try{ peer.destroy(); }catch(e){} return Promise.resolve(); } };
+      connected:()=>links.some(L=>L.up()),
+      relays:()=>links.map(L=>({url:L.url, up:L.up()})),
+      leave(){ if(closed) return Promise.resolve(); closed=true; clearInterval(sweep); return chain.then(()=>{ links.forEach(L=>L.close()); }); } };
+    try{ await firstUp(links, 10000); }catch(e){ room.leave(); throw e; }
+    return room;
   }
 
-  function guestRoom(peer, hostId){
-    let mine={}, handlers={}, errs=[], alive=true, lastHost=Date.now(), conn=null, hb=null;
-    const sendPr = () => { if(conn && conn.open){ try{ conn.send({t:'pr', p:mine}); }catch(e){} } };
-    const r = { name:hostId,
-      fail(){ if(!alive) return; alive=false; clearInterval(hb); try{ if(conn) conn.close(); }catch(e){} if(curGuest===r) curGuest=null;
-        errs.forEach(f=>{ try{ f({code:'upstream_error', message:'Lost the connection to the host'}); }catch(e){} }); },
+  /* PLAYER: listens on every relay, keeps only messages with a valid host signature, says "I'm here" every 3 s */
+  async function guestRoom(name){
+    const base=RELAY_NS+name, mine_t=base+'/p/'+me;
+    let links=[], mine={}, handlers={}, s=0, chain=Promise.resolve(), lastState=0, closed=false;
+    const recent=[], evDone=new Set();
+    function sendPr(only){ if(closed) return; s++; const one=L=>L.pub(mine_t, JSON.stringify({p:mine, s, c:L.conn})); if(only) one(only); else links.forEach(one); }
+    function onMsg(topic, text){
+      if(closed || topic!==base+'/h' || recent.includes(text)) return;   /* the same message arrives once per relay */
+      recent.push(text); if(recent.length>48) recent.shift();
+      let m; try{ m=JSON.parse(text); }catch(e){ return; }
+      if(!m || typeof m.b!=='string' || typeof m.s!=='string') return;
+      chain=chain.then(async()=>{ if(closed) return;
+        let ok=false; try{ ok=await crypto.subtle.verify(ECDSA_SIG, await hostPub(), unb64(m.s), E.encode(m.b)); }catch(e){}
+        if(!ok) return;
+        let b; try{ b=JSON.parse(m.b); }catch(e){ return; }
+        if(!b || b.g!==name || typeof b.q!=='number' || typeof b.t!=='string') return;
+        if(b.t==='state'){ if(b.q<=lastState) return; lastState=b.q; }
+        else { if(evDone.has(b.q) || b.q<lastState-60000) return; evDone.add(b.q); if(evDone.size>300) evDone.clear(); }
+        (handlers[b.t]||[]).forEach(h=>{ try{ h({topic:b.t, data:b.d, peer:'host', isMe:false, sameTab:false, kind:'viewer', guest:false, by:null}); }catch(e){} });
+      }).catch(()=>{}); }
+    links=URLS.map(u=>mqttLink(u, {subs:[base+'/h'], onMsg, onUp:L=>sendPr(L), will:c=>({topic:mine_t, text:JSON.stringify({gone:c})})}));
+    const hb=setInterval(()=>sendPr(), 3000);
+    const room={ name,
       emit(){ return Promise.reject({code:'not_permitted', message:'Only the host sends game events'}); },
-      on(topic,h,onErr){ (handlers[topic]=handlers[topic]||[]).push(h); if(onErr) errs.push(onErr); return ()=>{ handlers[topic]=(handlers[topic]||[]).filter(x=>x!==h); }; },
+      on(topic,h){ (handlers[topic]=handlers[topic]||[]).push(h); return ()=>{ handlers[topic]=(handlers[topic]||[]).filter(x=>x!==h); }; },
       presence(patch){ for(const k in patch){ if(patch[k]===null) delete mine[k]; else mine[k]=patch[k]; } sendPr(); return Promise.resolve(); },
-      peers(){ return [me(peer,mine)]; },
-      onPeers(h){ setTimeout(()=>{ try{ const ps=r.peers(); h({peers:ps, joined:ps, left:[], updated:[]}); }catch(e){} },0); return ()=>{}; },
-      connected:()=>!!(conn && conn.open),
-      leave(){ alive=false; clearInterval(hb); try{ if(conn) conn.close(); }catch(e){} if(curGuest===r) curGuest=null; return Promise.resolve(); } };
-    curGuest=r;
-    conn=peer.connect(hostId, {reliable:true, serialization:'json'});
-    conn.on('open', ()=>{ lastHost=Date.now(); sendPr(); });
-    conn.on('data', d=>{ lastHost=Date.now(); if(d && d.t==='ev') (handlers[d.topic]||[]).forEach(h=>{ try{ h({topic:d.topic, data:d.data, peer:hostId, isMe:false, sameTab:false, kind:'viewer', guest:false, by:null}); }catch(e){} }); });
-    conn.on('close', ()=>r.fail()); conn.on('error', ()=>r.fail());
-    /* heartbeat both ways: the host sends the game state every 2 s, the player says "still here" every 2 s */
-    hb=setInterval(()=>{ if(conn && conn.open){ try{ conn.send({t:'hb'}); }catch(e){} } if(Date.now()-lastHost>10000) r.fail(); }, 2000);
-    return r;
+      peers(){ return [peerOf(me, Object.assign({},mine), {isMe:true, sameTab:true})]; },
+      onPeers(h){ setTimeout(()=>{ try{ const ps=room.peers(); h({peers:ps, joined:ps, left:[], updated:[]}); }catch(e){} },0); return ()=>{}; },
+      connected:()=>links.some(L=>L.up()),
+      relays:()=>links.map(L=>({url:L.url, up:L.up()})),
+      leave(){ if(closed) return Promise.resolve(); links.forEach(L=>L.pub(mine_t, JSON.stringify({gone:L.conn}))); closed=true; clearInterval(hb); links.forEach(L=>L.close()); return Promise.resolve(); } };
+    try{ await firstUp(links, 10000); }catch(e){ room.leave(); throw e; }
+    return room;
   }
 
-  return { async join(name, opts){ await loadLib();
-    if(opts && opts.host){ const p=await openPeer(ID(name)); return hostRoom(p); }
-    const p=await getGuestPeer(); return guestRoom(p, ID(name)); } };
+  return { join(name, opts){ return (opts && opts.host) ? hostRoom(name) : guestRoom(name); } };
 }
 
 /* ================= SNOW ================= */
@@ -1176,10 +1280,13 @@ function goFullscreen(){ try{ const d=document.documentElement, f=d.requestFulls
 /* ================= ROOM (live connection, or a same-browser fallback for previews) ================= */
 let ROOM=null, USER=null, LOCAL=false;
 const MY={uid:null, dev:null};
-/* USE_PEERJS is switched on in the standalone (GitHub) build: no Claude room there, so PeerJS connects devices */
-const USE_PEERJS = true;
-/* a per-device id; outside Claude it is kept across tabs so a banned player can't just reopen the page */
-(function(){ let st=null; try{ st = USE_PEERJS? localStorage : sessionStorage; }catch(e){} let d=null; try{ d=st.getItem('jq-dev'); }catch(e){} if(!d){ d=Math.random().toString(36).slice(2,12); try{ st.setItem('jq-dev',d); }catch(e){} } MY.dev=d; })();
+/* USE_RELAY is switched on in the standalone (GitHub) build: no Claude room there, so devices connect through public relay servers */
+const USE_RELAY = true;
+/* MY.dev: an id for this tab, kept across reloads, so several players can share one computer (one tab or window each).
+   MY.dvc (standalone build only): an id for the whole browser, so a banned player can't come back in a new tab. */
+(function(){ const get=(st,k)=>{ let v=null; try{ v=st.getItem(k); }catch(e){} if(!v){ v=rid(10); try{ st.setItem(k,v); }catch(e){} } return v; };
+  let ss=null, ls=null; try{ ss=sessionStorage; }catch(e){} try{ ls=localStorage; }catch(e){}
+  MY.dev=get(ss,'jq-dev'); MY.dvc=USE_RELAY? get(ls,'jq-dvc') : null; })();
 function localRoom(){
   if(!('BroadcastChannel' in window)) return null;
   LOCAL=true;
@@ -1214,9 +1321,9 @@ function localRoom(){
   };
   return { join:name=>Promise.resolve((rooms[name]||mk(name)).api) };
 }
-const roomJoin = (name, host) => USE_PEERJS ? ROOM.join(name, {host:!!host}) : ROOM.join(name);
+const roomJoin = (name, host) => USE_RELAY ? ROOM.join(name, {host:!!host}) : ROOM.join(name);
 const ready=(async()=>{
-  if(USE_PEERJS){ ROOM=peerRoom(); return; }
+  if(USE_RELAY){ ROOM=relayRoom(); return; }
   try{ if(window.claude && claude.use){ ROOM=await claude.use('room'); USER=await claude.use('user'); } }catch(e){}
   if(USER){ try{ MY.uid=await USER.id(); }catch(e){} }
   if(!ROOM){ ROOM=localRoom(); if(ROOM) $('connNote').textContent='Preview mode: multiplayer only works between tabs in this browser here.'; }
@@ -1265,7 +1372,7 @@ const RULE_TEXT='Points = 1000 × (0.5 + 0.5 × seconds left ÷ 30), rounded to 
 
 /* ================= MULTIPLAYER: PLAYER ================= */
 const ACTIVE_PH=['question','reveal','board'];
-const BAN_WHY={l:'You left or reloaded the game page while the game was running.', a:'You left the game screen while the game was running (switched apps or tabs, locked your screen, or reloaded).', r:'You reloaded or reopened the page while the game was running.', h:'The host removed you from the game.'};
+const BAN_WHY={l:'You left or reloaded the game page while the game was running.', a:'You left the game screen while the game was running (switched apps or tabs, locked your screen, or reloaded).', r:'You reloaded or reopened the page while the game was running.', h:'The host removed you from the game.', e:'This device was already banned from this game, so it can’t rejoin in a new tab.'};
 const P = {room:null, pin:null, name:'', state:null, answeredQ:-1, lastPh:null, lastQi:-1, gotState:false, endAt:0, banned:false, unbannedWaiting:false, retry:0};
 function myPeer(){ try{ const m=P.room && P.room.peers().find(p=>p.sameTab); return m? m.peer : null; }catch(e){ return null; } }
 function myKeys(){ const k=[hash('d:'+MY.dev)]; if(MY.uid) k.push(hash(MY.uid)); const pe=myPeer(); if(pe) k.push(hash('p:'+pe)); return k; }
@@ -1278,7 +1385,7 @@ function inGame(){ const s=P.state; return !!(P.name && s && s.ax && !P.banned &
 async function joinGameRoom(){
   const room = await roomJoin('jq-'+P.pin, false);
   P.room = room;
-  room.presence({role: P.name? 'player' : 'peek', pin:P.pin, dev:MY.dev, name:P.name||null, ans:null, away:null, bye:null});
+  room.presence({role: P.name? 'player' : 'peek', pin:P.pin, dev:MY.dev, dvc:MY.dvc, name:P.name||null, ans:null, away:null, bye:null});
   const onErr = () => { if(P.room===room && P.pin) setTimeout(rejoinGame, 1500); };
   room.on('state', onState, onErr); room.on('msg', onMsg); room.on('troll', onTroll);
   return room;
@@ -1294,7 +1401,9 @@ $('pinForm').onsubmit = async e => { e.preventDefault(); audio(); MUSIC.unlock()
   err.style.color='#666'; err.textContent='Checking the sleigh manifest…';
   P.pin=pin; P.gotState=false; P.state=null;
   try{ await joinGameRoom(); }catch(x){ err.style.color=''; err.textContent='Could not connect. Check your internet and try again.'; P.pin=null; return; }
-  const t0=Date.now(); while(!P.gotState && Date.now()-t0<7000) await sleep(150);
+  /* relay servers can take a few seconds on mobile data, so the standalone build waits longer */
+  const t0=Date.now(), wait=USE_RELAY? 12000 : 7000;
+  while(!P.gotState && Date.now()-t0<wait){ if(USE_RELAY && Date.now()-t0>4000) err.textContent='Still looking for that game… (mobile data can take a few seconds)'; await sleep(150); }
   err.style.color='';
   if(!P.gotState){ err.textContent='No game found with that PIN.'; leaveGame(); return; }
   if(P.state.ph==='podium'||P.state.ph==='ended'){ err.textContent='That game has already finished.'; leaveGame(); return; }
@@ -1335,12 +1444,13 @@ function render(){ const s=P.state; if(!s) return;
     if(P.answeredQ===s.qi){ show('plock'); }
     else{
       $('pqNum').textContent=`${lock}Q${s.qi+1} of ${s.n} · ${nm}`; $('pqScore').textContent=sc; $('pqText').textContent=s.q.t;
+      let built=false;
       if(P.lastQi!==s.qi || P.lastPh!=='question' || !$('pqAns').children.length){
-        const box=$('pqAns'); box.innerHTML='';
+        const box=$('pqAns'); box.innerHTML=''; built=true;
         s.q.o.forEach((o,i)=>{ const bt=el('button','ans a'+i); bt.appendChild(el('span','sh',SHAPES[i])); bt.appendChild(el('span','',o));
           bt.onclick=()=>answer(i); bt.onpointerenter=()=>{ if(Date.now()<dodgeUntil) shuffleBtns(); }; box.appendChild(bt); });
       }
-      show('pq');
+      show('pq'); if(built) fitAnswers($('pqAns'));
     }
   }
   else if(s.ph==='reveal' || s.ph==='board'){
@@ -1363,6 +1473,15 @@ function render(){ const s=P.state; if(!s) return;
   else if(s.ph==='ended'){ $('goneMsg').textContent='The host ended the game. Merry Christmas! 🎄'; show('gone'); MUSIC.want('regular'); }
   P.lastPh=s.ph; P.lastQi=s.qi; }
 function ord(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+/* On narrow phones, shrink an answer's text a little (down to 12 px) so its longest word fits on one line instead of breaking mid-word. */
+let fitCtx=null;
+function fitAnswers(box){ if(!box) return; try{ fitCtx=fitCtx||document.createElement('canvas').getContext('2d'); }catch(e){ return; } if(!fitCtx) return;
+  for(const b of box.children){ const sp=b.lastChild; if(!sp) continue; sp.style.fontSize=''; const avail=sp.clientWidth; if(!avail) continue;
+    const cs=getComputedStyle(sp), longest=sp.textContent.split(' ').reduce((a,w)=>w.length>a.length? w : a, '');
+    let fs=parseFloat(cs.fontSize), start=fs;
+    while(fs>12){ fitCtx.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`; if(fitCtx.measureText(longest).width<=avail) break; fs-=1; }
+    if(fs<start) sp.style.fontSize=fs+'px'; } }
+addEventListener('resize', ()=>{ fitAnswers($('pqAns')); fitAnswers($('spAns')); });
 function answer(i){ const s=P.state; if(!s||s.ph!=='question'||P.answeredQ===s.qi) return; P.answeredQ=s.qi; audio(); tone(660,0,.08,'triangle',.1);
   P.room.presence({ans:{q:s.qi,c:i}}); show('plock'); }
 setInterval(()=>{ if(P.state && P.state.ph==='question'){ const r=Math.max(0,Math.ceil((P.endAt-Date.now())/1000)); $('pqTimer').textContent=r; } },200);
@@ -1383,13 +1502,20 @@ addEventListener('beforeunload', e=>{ if(inGame()){ try{ P.room.presence({away:D
 $('hostCorner').onclick=async()=>{ audio(); if(H.on){ if(H.room) await endGame(true); location.reload(); return; }
   $('loginErr').textContent=''; $('modal').classList.add('on'); setTimeout(()=>$('codeIn').focus(),50); };
 $('loginCancel').onclick=()=>$('modal').classList.remove('on');
-const HOST_HASH='12783114e8ee857fb8d5d768db282e73cdd2f41cae26269424770da9178e4f39';
+const HOST_HASH='';
 async function sha(t){ if(!(window.crypto && crypto.subtle)) return sha256js(t); const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 let badTries=0;
 $('codeIn').onkeydown=e=>{ if(e.key==='Enter') $('loginBtn').click(); };
-$('loginBtn').onclick=async()=>{ const code=$('codeIn').value;
+/* Standalone build: the code is checked by unlocking the host's signing key (slow on purpose, so codes can't be guessed quickly). */
+async function codeOk(code){
+  if(!USE_RELAY) return (await sha(code))===HOST_HASH;
+  try{ return await unsealHost(code); }catch(e){ return false; } }
+$('loginBtn').onclick=async()=>{ const code=$('codeIn').value, btn=$('loginBtn');
   if(!code){ $('loginErr').textContent='Enter the host code.'; return; }
-  if(await sha(code)!==HOST_HASH){ badTries++; $('codeIn').value=''; $('loginErr').textContent=badTries>2?'Nice try, Grinch. 🎄 Wrong code.':'Wrong code. (It is case sensitive.)'; return; }
+  if(USE_RELAY && !(window.crypto && crypto.subtle)){ $('loginErr').textContent='Hosting needs the secure (https://) link to this page.'; return; }
+  if(btn.disabled) return; btn.disabled=true; $('loginErr').textContent='Checking…';
+  const ok=await codeOk(code); btn.disabled=false; $('loginErr').textContent='';
+  if(!ok){ badTries++; $('codeIn').value=''; $('loginErr').textContent=badTries>2?'Nice try, Grinch. 🎄 Wrong code.':'Wrong code. (It is case sensitive.)'; return; }
   await ready;
   if(!ROOM){ $('loginErr').textContent='Hosting isn’t available in this view.'; return; }
   $('codeIn').value=''; $('modal').classList.remove('on'); startHost(); };
@@ -1399,10 +1525,11 @@ const H = {on:false, room:null, pin:null, ph:'setup', cat:'all', count:10, dur:2
   qs:[], qi:0, qStart:0, roster:{}, answers:{}, bans:[], peers:[], present:{}, lastPeer:{}, goneSince:{}, awaySince:{}, awayCode:{},
   pulse:null, tick:null, revealCounts:[0,0,0,0]};
 const LEAVE_GRACE=8000, AWAY_GRACE=3000;
-const BAN_TEXT={l:'left or reloaded the page', a:'left the game screen', r:'reloaded or reopened the page', h:'removed by the host'};
+const BAN_TEXT={l:'left or reloaded the page', a:'left the game screen', r:'reloaded or reopened the page', h:'removed by the host', e:'tried to rejoin from a banned device'};
 const active = () => ACTIVE_PH.includes(H.ph);
 function pidOf(p){ const pr=p.presence||{}; return p.by || (pr.dev? 'd:'+clean(pr.dev).slice(0,24) : 'p:'+p.peer); }
 function devOf(p){ const pr=p.presence||{}; return pr.dev? clean(pr.dev).slice(0,24) : null; }
+function dvcOf(p){ const pr=p.presence||{}; return pr.dvc? clean(pr.dvc).slice(0,24) : null; }
 function isBannedPeer(p){ const pid=pidOf(p), dv=devOf(p); return H.bans.some(b=> b.pid===pid || (b.uid && p.by && b.uid===p.by) || (b.dev && dv && b.dev===dv)); }
 function startHost(){ H.on=true; $('hostCorner').textContent='🚪 Exit host'; show('host'); buildTrolls(); fillMusic($('hMusic')); syncPanel(); renderBans(); hostRender(); }
 function buildTrolls(){ const t=$('trolls'); t.innerHTML=''; for(const k in TROLLS){ const b=el('button','',TROLLS[k].label); b.onclick=()=>troll(k); t.appendChild(b);} }
@@ -1458,9 +1585,11 @@ function syncRoster(){
     if(isBannedPeer(p)) continue;
     const pid=pidOf(p); present[pid]=p;
     let r=H.roster[pid];
-    if(!r) r=H.roster[pid]={name:clean(pr.name).slice(0,16)||'Elf', score:0, last:0, ok:-1};
+    if(!r){ r=H.roster[pid]={name:clean(pr.name).slice(0,16)||'Elf', score:0, last:0, ok:-1};
+      /* a new tab from a browser that already has a banned player in this game stays out */
+      const dv=dvcOf(p); if(dv && H.bans.some(b=>b.dvc===dv)){ r.dev=devOf(p); r.dvc=dv; ban(pid,'e',true); delete present[pid]; continue; } }
     else if(!r.renamed){ const n=clean(pr.name).slice(0,16); if(n) r.name=n; }
-    r.uid=r.uid||p.by||null; if(devOf(p)) r.dev=devOf(p); r.banned=false;
+    r.uid=r.uid||p.by||null; if(devOf(p)) r.dev=devOf(p); if(dvcOf(p)) r.dvc=dvcOf(p); r.banned=false;
     if(active() && H.anti && H.lastPeer[pid] && H.lastPeer[pid]!==p.peer){ ban(pid,'r', true); delete present[pid]; continue; }
     H.lastPeer[pid]=p.peer; delete H.goneSince[pid];
     if(pr.away && active() && H.anti){ if(!H.awaySince[pid]) H.awaySince[pid]=now; H.awayCode[pid]=pr.bye? 'l' : 'a'; } else delete H.awaySince[pid];
@@ -1474,7 +1603,7 @@ function syncRoster(){
 function checkAllAnswered(){ if(H.ph!=='question') return; const act=Object.keys(H.roster).filter(k=>H.roster[k].online && !H.roster[k].banned); if(act.length && act.every(k=>H.answers[k])) reveal(); }
 function ban(pid, code, quiet){ const r=H.roster[pid]; if(!r || r.banned) return; r.banned=true; r.online=false;
   delete H.goneSince[pid]; delete H.awaySince[pid]; delete H.lastPeer[pid]; delete H.answers[pid];
-  H.bans.push({pid, uid:r.uid||null, dev:r.dev||null, name:r.name, code, at:Date.now()});
+  H.bans.push({pid, uid:r.uid||null, dev:r.dev||null, dvc:r.dvc||null, name:r.name, code, at:Date.now()});
   note(code==='h'? `🚫 ${r.name} was removed and banned.` : `🚫 ${r.name} ${BAN_TEXT[code]} and was banned.`);
   if(!quiet) afterChange(); else { broadcast(); renderBans(); } }
 function unban(pid){ const b=H.bans.find(x=>x.pid===pid); H.bans=H.bans.filter(x=>x.pid!==pid); const r=H.roster[pid]; if(r) r.banned=false;
@@ -1487,7 +1616,11 @@ function renderBans(){ const box=$('banList'); box.innerHTML='';
 function updateTargets(){ const sel=$('tgt'), cur=sel.value; sel.innerHTML=''; const all=el('option','','🎄 Everyone'); all.value='all'; sel.appendChild(all);
   for(const k in H.roster){ const r=H.roster[k]; if(r.banned) continue; const o=el('option','',(r.online?'🟢 ':'⚪ ')+r.name); o.value=k; sel.appendChild(o); }
   sel.value=[...sel.options].some(o=>o.value===cur)? cur : 'all';
-  const n=Object.values(H.roster).filter(r=>r.online && !r.banned).length; $('hPlayers').textContent=H.pin? `👥 ${n} player${n===1?'':'s'} connected` : ''; }
+  playersLine(); }
+function playersLine(){ const n=Object.values(H.roster).filter(r=>r.online && !r.banned).length; $('hPlayers').textContent=H.pin? `👥 ${n} player${n===1?'':'s'} connected`+relayNote() : ''; }
+/* standalone build: how many relay servers the host reaches (the game only needs one that players also reach) */
+function relayNote(){ if(!USE_RELAY || !H.room || !H.room.relays) return ''; const rs=H.room.relays(), up=rs.filter(r=>r.up).length;
+  return up? ` · 📡 ${up} of ${rs.length} servers` : ' · 📡 reconnecting…'; }
 function ranked(){ return Object.entries(H.roster).filter(([k,r])=>!r.banned).sort((a,b)=>b[1].score-a[1].score); }
 const ENC = new TextEncoder();
 function broadcast(){ if(!H.room) return; const q=H.qs[H.qi];
@@ -1498,8 +1631,8 @@ function broadcast(){ if(!H.room) return; const q=H.qs[H.qi];
   if(H.ph==='question') s.rem=Math.max(0,H.qStart+H.dur*1000-Date.now());
   if(H.ph==='reveal'||H.ph==='board') s.cor=q.a;
   while(ENC.encode(JSON.stringify(s)).length>3900 && s.pl.length>5) s.pl.length=s.pl.length-5;   /* messages max out at 4 KB */
-  H.room.emit('state',s).catch(()=>{});
-  saveSoon(); }
+  const sent=H.room.emit('state',s).catch(()=>{});
+  saveSoon(); return sent; }
 let saveTimer=null;
 function save(){ if(!H.pin || H.ph==='ended' || H.ph==='setup') return; store('jq-host',{pin:H.pin, ph:H.ph, qi:H.qi, qs:H.qs, dur:H.dur, cat:H.cat, count:H.count, music:H.music, mo:H.mo, anti:H.anti, roster:H.roster, bans:H.bans, at:Date.now()}); }
 function saveSoon(){ if(saveTimer) return; saveTimer=setTimeout(()=>{ saveTimer=null; save(); }, 1500); }
@@ -1513,13 +1646,15 @@ function reveal(){ if(H.ph!=='question') return; const q=H.qs[H.qi]; H.revealCou
     H.revealCounts[a.c]++;
     if(a.c===q.a){ r.last=pointsFor(H.dur-(a.t-H.qStart)/1000); r.score+=r.last; r.ok=1; } else { r.ok=0; r.last=0; } }
   H.ph='reveal'; broadcast(); hostRender(); blip(true); }
+let relayTxt='';
 function hostTick(){ const now=Date.now();
+  if(USE_RELAY){ const t=relayNote(); if(t!==relayTxt){ relayTxt=t; playersLine(); } }
   if(H.ph==='question'){ const rem=H.qStart+H.dur*1000-now; const t=$('hTimer'); if(t) t.textContent=Math.max(0,Math.ceil(rem/1000)); if(rem<=0) reveal(); }
   if(active() && H.anti){
     for(const pid in H.goneSince) if(now-H.goneSince[pid]>LEAVE_GRACE) ban(pid,'l');
     for(const pid in H.awaySince) if(now-H.awaySince[pid]>AWAY_GRACE) ban(pid, H.awayCode[pid]||'a');
   } }
-async function endGame(silent){ if(!H.room) return; H.ph='ended'; broadcast(); clearInterval(H.pulse); clearInterval(H.tick); store('jq-host',null);
+async function endGame(silent){ if(!H.room) return; H.ph='ended'; const sent=broadcast(); clearInterval(H.pulse); clearInterval(H.tick); store('jq-host',null); await sent;
   await sleep(300); try{ await H.room.leave(); }catch(e){} H.room=null;
   if(!silent){ H.ph='setup'; H.pin=null; $('hPinBox').style.display='none'; $('hEnd').style.display='none'; H.roster={}; H.bans=[]; updateTargets(); renderBans(); MUSIC.want('regular'); hostRender(); } }
 $('hEnd').onclick=()=>endGame(false);
@@ -1638,6 +1773,7 @@ function spShowQ(){ const q=S.qs[S.i]; clearTimeout(S.nextT); S.locked=false; S.
   $('spCatLbl').textContent=CATS[q.c]; $('spText').textContent=q.t; $('spFb').textContent=''; $('spNext').style.display='none';
   const box=$('spAns'); box.innerHTML=''; box.classList.remove('locked');
   q.o.forEach((o,i)=>{ const b=el('button','ans a'+i); b.appendChild(el('span','sh',SHAPES[i])); b.appendChild(el('span','',o)); b.onclick=()=>spAnswer(i); box.appendChild(b); });
+  fitAnswers(box);
   const t=$('spTimer'); t.classList.remove('low'); t.textContent=SP_MODES[S.mode].secs;
   spHud(); }
 function spHud(){ const m=S.mode, L=Math.max(0,S.lives);
