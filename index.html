@@ -1456,8 +1456,10 @@ function render(){ const s=P.state; if(!s) return;
   else if(s.ph==='reveal' || s.ph==='board'){
     const pr=$('pres'); pr.classList.remove('resbg-ok','resbg-no');
     $('prName').textContent=lock+nm; $('prScore').textContent=sc;
-    if(my && my.ok===1){ pr.classList.add('resbg-ok'); $('prHead').textContent='✅ Correct!'; $('prPts').textContent='+'+my.last+' points'; }
-    else if(my && my.ok===0){ pr.classList.add('resbg-no'); $('prHead').textContent='❌ Incorrect'; $('prPts').textContent='The answer was: '+s.q.o[s.cor]; }
+    /* a player missing from a trimmed scoreboard (Claude version, 45+ players) still learns right/wrong from their own answer */
+    const ok = my? my.ok : (P.answeredQ===s.qi && P.choice!=null ? (P.choice===s.cor? 1 : 0) : -1);
+    if(ok===1){ pr.classList.add('resbg-ok'); $('prHead').textContent='✅ Correct!'; $('prPts').textContent= my? '+'+my.last+' points' : 'Points are on the host’s screen'; }
+    else if(ok===0){ pr.classList.add('resbg-no'); $('prHead').textContent='❌ Incorrect'; $('prPts').textContent='The answer was: '+s.q.o[s.cor]; }
     else { pr.classList.add('resbg-no'); $('prHead').textContent='⏰ Too slow!'; $('prPts').textContent='The answer was: '+s.q.o[s.cor]; }
     $('prRank').textContent = my? `You’re in ${ord(my.rank)} place${my.rank===1?' 🏆':''}` : '';
     if(P.lastPh!==s.ph && s.ph==='reveal') blip(my && my.ok===1);
@@ -1482,7 +1484,7 @@ function fitAnswers(box){ if(!box) return; try{ fitCtx=fitCtx||document.createEl
     while(fs>12){ fitCtx.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`; if(fitCtx.measureText(longest).width<=avail) break; fs-=1; }
     if(fs<start) sp.style.fontSize=fs+'px'; } }
 addEventListener('resize', ()=>{ fitAnswers($('pqAns')); fitAnswers($('spAns')); });
-function answer(i){ const s=P.state; if(!s||s.ph!=='question'||P.answeredQ===s.qi) return; P.answeredQ=s.qi; audio(); tone(660,0,.08,'triangle',.1);
+function answer(i){ const s=P.state; if(!s||s.ph!=='question'||P.answeredQ===s.qi) return; P.answeredQ=s.qi; P.choice=i; audio(); tone(660,0,.08,'triangle',.1);
   P.room.presence({ans:{q:s.qi,c:i}}); show('plock'); }
 setInterval(()=>{ if(P.state && P.state.ph==='question'){ const r=Math.max(0,Math.ceil((P.endAt-Date.now())/1000)); $('pqTimer').textContent=r; } },200);
 function forMe(m){ const to=m.data&&m.data.to; if(to==='all') return true; return myKeys().includes(to) || to===hash('d:'+MY.dev); }
@@ -1556,7 +1558,7 @@ async function joinHostRoom(){
   let room; try{ room=await roomJoin('jq-'+H.pin, true); }catch(e){ return (e && e.code==='taken')? 'taken' : 'fail'; }
   try{ await room.emit('hello',{}); }catch(e){ if(e && e.code==='not_permitted'){ try{ await room.leave(); }catch(_){} return 'denied'; } }
   H.room=room; room.presence({role:'host', pin:H.pin});
-  room.onPeers(ch=>{ H.peers=ch.peers; syncRoster(); if(ch.joined && ch.joined.length) broadcast(); }, ()=>{ if(H.room===room) setTimeout(hostRejoin, 2000); });
+  room.onPeers(ch=>{ H.peers=ch.peers; syncRoster(); if(ch.joined && ch.joined.length) broadcastSoon(); }, ()=>{ if(H.room===room) setTimeout(hostRejoin, 2000); });
   return 'ok'; }
 async function hostRejoin(){ if(!H.on || !H.pin) return; const r=await joinHostRoom(); if(r!=='ok') setTimeout(hostRejoin, 3000); else broadcast(); }
 function startTimers(){ clearInterval(H.pulse); clearInterval(H.tick); H.pulse=setInterval(broadcast,2000); H.tick=setInterval(hostTick,250); }
@@ -1623,14 +1625,21 @@ function relayNote(){ if(!USE_RELAY || !H.room || !H.room.relays) return ''; con
   return up? ` · 📡 ${up} of ${rs.length} servers` : ' · 📡 reconnecting…'; }
 function ranked(){ return Object.entries(H.roster).filter(([k,r])=>!r.banned).sort((a,b)=>b[1].score-a[1].score); }
 const ENC = new TextEncoder();
+/* No limit on players. But Claude's live rooms cap each message at 4 KB, so in the Claude version the
+   scoreboard sent to phones holds the top 45 (others still get right/wrong from their own answer).
+   The relay servers take far bigger messages, so the website version sends every player. */
+const PL_CAP = USE_RELAY? 5000 : 45, BAN_CAP = USE_RELAY? 1000 : 30, MSG_MAX = USE_RELAY? 100000 : 3900;
+/* many players joining at once: send one state update for the burst, not one per player */
+let bSoon=null;
+function broadcastSoon(){ if(bSoon) return; bSoon=setTimeout(()=>{ bSoon=null; broadcast(); }, 250); }
 function broadcast(){ if(!H.room) return; const q=H.qs[H.qi];
   const s={pin:H.pin, ph:H.ph, qi:H.qi, n:H.qs.length, mu:H.music, mo:H.mo?1:0, ax:H.anti?1:0,
-    pl: ranked().slice(0,45).map(([k,r])=>[hash(k), r.name, r.score, r.last, r.ok, r.dev? hash('d:'+r.dev) : '']),
-    bn: H.bans.slice(-30).map(b=>[b.uid? hash(b.uid) : '', b.dev? hash('d:'+b.dev) : '', hash(b.pid), b.code])};
+    pl: ranked().slice(0,PL_CAP).map(([k,r])=>{ const hk=hash(k), dh=r.dev? hash('d:'+r.dev) : ''; return [hk, r.name, r.score, r.last, r.ok, dh===hk? '' : dh]; }),
+    bn: H.bans.slice(-BAN_CAP).map(b=>[b.uid? hash(b.uid) : '', b.dev? hash('d:'+b.dev) : '', hash(b.pid), b.code])};
   if(q && H.ph!=='lobby') s.q={t:q.t, o:q.o};
   if(H.ph==='question') s.rem=Math.max(0,H.qStart+H.dur*1000-Date.now());
   if(H.ph==='reveal'||H.ph==='board') s.cor=q.a;
-  while(ENC.encode(JSON.stringify(s)).length>3900 && s.pl.length>5) s.pl.length=s.pl.length-5;   /* messages max out at 4 KB */
+  while(ENC.encode(JSON.stringify(s)).length>MSG_MAX && s.pl.length>5) s.pl.length=s.pl.length-5;
   const sent=H.room.emit('state',s).catch(()=>{});
   saveSoon(); return sent; }
 let saveTimer=null;
@@ -1694,7 +1703,7 @@ function hostRender(soft){
     st.appendChild(el('p','tag','On each device: open this page, tap Multiplayer and enter the Game PIN:'));
     st.appendChild(el('div','bigpin',H.pin));
     const players=Object.entries(H.roster).filter(([k,r])=>!r.banned), n=players.length;
-    st.appendChild(el('h2','',n? `${n} elf${n===1?'':'s'} in the workshop` : 'Waiting for players… 🦌'));
+    st.appendChild(el('h2','',n? `${n} ${n===1?'elf':'elves'} in the workshop` : 'Waiting for players… 🦌'));
     const c=el('div','chips'); for(const [k,r] of players){ const b=el('button','chip',r.name); b.title='Click to remove and ban'; b.style.opacity=r.online?1:.5; b.onclick=()=>ban(k,'h'); c.appendChild(b); } st.appendChild(c);
     st.appendChild(el('p','hostnote', H.anti? '🔒 Anti-exit is ON: once you press Start, players who leave the page get banned until you unban them.' : '🔓 Anti-exit is OFF: players can leave and come back.'));
     st.appendChild(el('p','hostnote',`⏱ ${H.dur} seconds per question · 🏅 ${RULE_TEXT}`));
