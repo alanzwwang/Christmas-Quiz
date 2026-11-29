@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jingle Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#d6283a; --red-d:#9e1626; --green:#1f8a4c; --green-d:#11603a; --gold:#f5c542;
+  --blue:#2463c9; --night:#0d1b2e; --night2:#16304f; --snow:#f7fbff; --ink:#1b1f29;
+  --a0:#e2263d; --a1:#2563d6; --a2:#e0a400; --a3:#1e9150;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Fredoka,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--snow);
+  background:radial-gradient(120% 90% at 50% 0%, var(--night2) 0%, var(--night) 70%);background-color:var(--night);
+  overflow-x:hidden;min-height:100vh;min-height:100dvh;transition:transform .6s cubic-bezier(.5,1.6,.4,1), filter .4s;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-family:inherit;font-size:16px}
+#snow{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;z-index:0}
+.screen{display:none;position:relative;z-index:1;min-height:100vh;min-height:100dvh;padding:24px 16px 96px;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.screen.on{display:flex}
+.logo{font-family:"Mountains of Christmas",cursive;font-size:clamp(52px,12vw,96px);line-height:1.05;margin:0 0 calc(.3em + 8px);
+  color:#fff;text-shadow:0 4px 0 var(--red-d),0 0 30px rgba(245,197,66,.45)}
+.logo span{color:var(--gold)}
+.tag{opacity:.85;margin:0 0 28px;font-size:18px}
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:22px;width:min(360px,100%);
+  box-shadow:0 10px 0 rgba(0,0,0,.25),0 20px 50px rgba(0,0,0,.35);position:relative}
+.card::before{content:"";position:absolute;top:-6px;right:-6px;bottom:-6px;left:-6px;inset:-6px;border-radius:22px;z-index:-1;
+  background:repeating-linear-gradient(45deg,var(--red) 0 14px,#fff 14px 28px)}
+.card input{width:100%;font-size:24px;font-weight:600;text-align:center;padding:14px;border:3px solid #d8dde6;border-radius:10px;outline:none;color:var(--ink)}
+.card input:focus{border-color:var(--green)}
+.btn{display:inline-block;border:0;border-radius:10px;padding:14px 22px;font-size:20px;font-weight:700;color:#fff;
+  background:var(--green);box-shadow:0 5px 0 var(--green-d);transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--green-d)}
+.btn.red{background:var(--red);box-shadow:0 5px 0 var(--red-d)}
+.btn.ghost{background:#2a3f5f;box-shadow:0 5px 0 #13233a}
+.btn.small{font-size:15px;padding:9px 14px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.card .btn{width:100%;margin-top:12px}
+.err{color:var(--red);font-weight:600;min-height:22px;margin-top:10px;font-size:15px}
+.hint{font-size:14px;opacity:.7;margin-top:14px}
+.warn{background:rgba(214,40,58,.2);border:1px solid rgba(255,130,140,.55);color:#ffe3e6;border-radius:12px;padding:10px 14px;font-size:15px;max-width:460px;margin-top:18px;line-height:1.35}
+
+#hostCorner{position:fixed;left:14px;bottom:14px;z-index:50;border-radius:999px;padding:10px 16px;
+  background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25)}
+#hostCorner:hover,#musicBtn:hover{background:rgba(255,255,255,.22)}
+#musicBtn{position:fixed;right:14px;bottom:14px;z-index:50;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+
+.bigname{font-size:34px;font-weight:700;background:#fff;color:var(--ink);padding:8px 22px;border-radius:12px;margin:12px 0;max-width:100%;overflow-wrap:anywhere}
+.tree{font-size:80px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(4deg)}}
+.pbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;z-index:5;
+  background:rgba(0,0,0,.25);font-weight:600}
+.pbar .score{background:var(--ink);padding:4px 12px;border-radius:8px}
+.qtext{font-size:clamp(20px,4.6vw,32px);font-weight:600;max-width:820px;margin:40px 0 14px;background:#fff;color:var(--ink);padding:16px 20px;border-radius:14px}
+.timer{width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:26px;font-weight:700;margin-bottom:14px}
+.timer.low{background:var(--red);color:#fff;animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(820px,100%);position:relative}
+.ans{min-height:110px;border:0;border-radius:12px;color:#fff;font-size:clamp(16px,3.6vw,22px);font-weight:600;padding:14px;
+  display:flex;align-items:center;gap:12px;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.28);transition:transform .25s;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ans .sh{font-size:30px;flex:0 0 auto}
+.ans:active{transform:translateY(4px)}
+.a0{background:var(--a0)}.a1{background:var(--a1)}.a2{background:var(--a2)}.a3{background:var(--a3)}
+.answers.locked .ans{pointer-events:none}
+.ans.dim{opacity:.3}
+.ans.right{outline:5px solid #fff;outline-offset:-3px;transform:scale(1.03)}
+.ans.wrong{animation:wob .35s}
+@keyframes wob{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.result{font-size:46px;font-weight:700;margin:8px 0}
+.pts{font-size:22px;background:rgba(0,0,0,.25);padding:8px 18px;border-radius:10px}
+.resbg-ok{background:linear-gradient(#1f8a4c,#11603a)!important}
+.resbg-no{background:linear-gradient(#c22436,#7d1220)!important}
+
+/* mode picker + single player */
+.modepick{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(620px,100%)}
+@media (max-width:560px){.modepick{grid-template-columns:1fr}}
+.bigmode{border:0;border-radius:20px;padding:26px 18px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;
+  box-shadow:0 7px 0 rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.3);transition:transform .12s}
+.bigmode:hover{transform:translateY(-3px)}
+.bigmode:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.bigmode .ic{font-size:52px;line-height:1}
+.bigmode b{font-size:28px}
+.bigmode small{font-size:16px;opacity:.9;font-weight:500}
+.bigmode.mp{background:linear-gradient(160deg,#e23a4c,#9e1626)}
+.bigmode.solo{background:linear-gradient(160deg,#2aa860,#11603a)}
+#join,#spSetup{padding-top:70px}
+.back{position:absolute;top:14px;left:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;z-index:6}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(780px,100%)}
+@media (max-width:720px){.modes{grid-template-columns:1fr 1fr}}
+.mode{background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.2);color:#fff;border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s,background .15s}
+.mode .ic{font-size:34px}
+.mode b{font-size:20px}
+.mode small{font-size:13px;opacity:.85;line-height:1.25}
+.mode.sel{background:#fff;color:var(--ink);border-color:var(--gold);transform:translateY(-3px);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.card.spopts{width:min(520px,100%);display:grid;gap:12px;text-align:left;margin-top:22px}
+.spopts label{font-weight:600;display:grid;gap:6px}
+.spopts select{font:inherit;font-size:17px;padding:10px;border:3px solid #d8dde6;border-radius:10px;color:var(--ink);background:#fff}
+.card.spopts>*,.spopts label,.setup>*,.setup label{min-width:0}
+select{max-width:100%;min-width:0;width:100%}
+.numin{font:inherit;font-size:18px;font-weight:600;padding:9px 10px;border:3px solid #d8dde6;border-radius:10px;color:var(--ink);background:#fff;width:100%}
+.stage .numin{border-width:2px;font-size:16px}
+.best{font-size:15px;color:#5a6270;text-align:center;min-height:20px}
+.modeinfo{font-weight:700;font-size:16px;color:var(--green-d);text-align:center}
+.rulenote{font-size:13px;color:#5a6270;text-align:center;line-height:1.35}
+.stage .rulenote{color:rgba(255,255,255,.8);text-align:left}
+.spcat{margin-top:46px;font-size:14px;font-weight:600;background:rgba(0,0,0,.28);padding:5px 14px;border-radius:999px}
+.quit{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:3px 10px;margin-left:10px;font-size:15px}
+.fb{min-height:32px;margin-top:14px;font-size:22px;font-weight:700}
+#sp .ans{min-height:92px}
+
+/* host */
+#host{justify-content:flex-start;padding:0 0 90px;align-items:stretch}
+.hbar{display:flex;align-items:center;gap:14px;padding:12px 18px;background:rgba(0,0,0,.3);flex-wrap:wrap}
+.hbar .t{font-family:"Mountains of Christmas",cursive;font-size:34px;color:var(--gold)}
+.pinbox{background:#fff;color:var(--ink);border-radius:10px;padding:4px 14px;font-weight:700;font-size:20px}
+.pinbox b{font-size:28px;letter-spacing:3px}
+.hwrap{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px;flex:1}
+@media (max-width:900px){.hwrap{grid-template-columns:1fr}}
+.stage{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:440px}
+.panel{background:#fff;color:var(--ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;align-self:start}
+.panel h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.panel select,.panel textarea,.panel input:not([type=checkbox]),.stage select{width:100%;font:inherit;font-size:16px;padding:9px;border:2px solid #d8dde6;border-radius:8px;color:var(--ink);background:#fff}
+.panel textarea{resize:vertical;min-height:64px}
+.trolls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trolls button{border:0;border-radius:9px;padding:9px 6px;font-size:14px;font-weight:600;background:#eef2f7;color:var(--ink);text-align:left}
+.trolls button:hover{background:#ffe9a8}
+.sep{height:1px;background:#e5e9f0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.chk input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--green)}
+.chk.light{font-size:15px}
+.banlist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.banrow{display:flex;align-items:center;gap:8px;background:#fff1f2;border:1px solid #ffd3d8;border-radius:10px;padding:6px 8px}
+.banrow .bt{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+.banrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.banrow small{opacity:.65;font-size:12px}
+.banempty{font-size:13px;opacity:.6}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;max-width:820px}
+.chip{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:600;font-size:18px;border:0;animation:pop .35s}
+.chip:hover{background:#ffd8dc;text-decoration:line-through}
+@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.12)}}
+.bigpin{font-size:clamp(46px,9vw,84px);font-weight:700;letter-spacing:6px;background:#fff;color:var(--ink);border-radius:16px;padding:4px 26px;margin:6px 0}
+.setup{display:grid;gap:12px;width:min(400px,100%);text-align:left;margin-top:14px}
+.setup label{font-weight:600}
+.resume{background:#fff;color:var(--ink);border-radius:14px;padding:14px;margin-top:6px;width:min(400px,100%);display:grid;gap:6px;text-align:center}
+.resume .row{margin-top:6px}
+.hostnote{font-size:15px;opacity:.85;margin:12px 0 0;max-width:560px}
+.lb{width:min(560px,100%);display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.lbrow{display:flex;justify-content:space-between;background:#fff;color:var(--ink);border-radius:10px;padding:12px 16px;font-size:20px;font-weight:600;animation:pop .3s}
+.lbrow:first-child{background:var(--gold)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:900px;margin-top:10px}
+.tile{border-radius:12px;color:#fff;padding:14px;font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;min-height:76px;text-align:left}
+.tile .cnt{margin-left:auto;font-size:24px}
+.tile.dim{opacity:.35}
+.tile.win{outline:5px solid #fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.podium{display:flex;align-items:flex-end;gap:12px;margin-top:20px}
+.pod{width:130px;border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:10px;font-weight:700;color:var(--ink)}
+.pod .nm{background:#fff;border-radius:8px;padding:4px 8px;margin-bottom:6px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.statusdot{font-size:13px;opacity:.75}
+
+/* overlays */
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-160%);z-index:80;background:#fff;color:var(--ink);border-radius:14px;padding:14px 18px;overflow:hidden;
+  width:min(440px,92vw);box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .45s cubic-bezier(.4,1.6,.5,1);border-top:6px solid var(--red)}
+#toast.on{transform:translate(-50%,0)}
+#toast .from{font-size:13px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:1px}
+#toast .msg{font-size:20px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
+#toast .tap{font-size:11px;opacity:.45;margin-top:6px}
+#toastBar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--red);opacity:.55}
+.overlay{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:70;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+.overlay.on{display:flex}
+#ovWrong{background:rgba(160,10,25,.95);font-size:clamp(40px,9vw,80px);font-weight:700}
+#ovFreeze{background:rgba(190,230,255,.82);color:#0c3a5e;font-size:clamp(40px,9vw,80px);font-weight:700;backdrop-filter:blur(3px)}
+#ovCoal{background:rgba(20,20,20,.85);font-size:clamp(28px,6vw,52px);font-weight:700}
+#modal{background:rgba(5,12,25,.7);z-index:90}
+#modal .card{text-align:center}
+#coalRain{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;z-index:71}
+.fall{position:absolute;top:-60px;font-size:40px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+body.shake{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:translate(4px,2px)}25%{transform:translate(-5px,-3px)}50%{transform:translate(3px,-4px)}75%{transform:translate(-3px,4px)}}
+body.flip{transform:rotate(180deg)}
+body.tiny{transform:scale(.35)}
+body.spin{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tree,.chip,.lbrow{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<!-- HOME: choose a mode -->
+<section class="screen on" id="home">
+  <h1 class="logo">Jingle <span>Quiz</span></h1>
+  <p class="tag">🎄 The merriest trivia at the North Pole 🎄</p>
+  <div class="modepick">
+    <button class="bigmode mp" id="goMulti"><span class="ic">👥</span><b>Multiplayer</b><small>Join a live game with a Game PIN</small></button>
+    <button class="bigmode solo" id="goSolo"><span class="ic">🎄</span><b>Single player</b><small>Pick your own mode and play solo</small></button>
+  </div>
+  <p class="hint" id="homeHint"></p>
+</section>
+
+<!-- MULTIPLAYER: join with PIN -->
+<section class="screen" id="join">
+  <button class="back" data-back="home">← Back</button>
+  <h1 class="logo" style="font-size:clamp(46px,10vw,76px)">Multiplayer</h1>
+  <p class="tag">Enter the Game PIN from the host’s screen</p>
+  <form class="card" id="pinForm" autocomplete="off">
+    <input id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Game PIN">
+    <button class="btn" type="submit">Enter</button>
+    <div class="err" id="pinErr"></div>
+  </form>
+  <p class="hint" id="connNote"></p>
+</section>
+
+<!-- NICKNAME -->
+<section class="screen" id="nick">
+  <h1 class="logo" style="font-size:56px">Who goes there?</h1>
+  <form class="card" id="nickForm" autocomplete="off">
+    <input id="nickIn" maxlength="16" placeholder="Nickname" autocapitalize="words">
+    <button class="btn" type="submit">OK, go!</button>
+    <div class="err" id="nickErr"></div>
+  </form>
+  <div class="warn" id="nickWarn" style="display:none"></div>
+</section>
+
+<!-- WAITING -->
+<section class="screen" id="wait">
+  <div class="tree">🎄</div>
+  <h2 style="margin:10px 0 0">You’re in!</h2>
+  <div class="bigname" id="waitName"></div>
+  <p class="tag">See your name on the host’s screen? Hang tight for the first question…</p>
+  <div class="warn" id="waitWarn" style="display:none"></div>
+</section>
+
+<!-- PLAYER QUESTION -->
+<section class="screen" id="pq">
+  <div class="pbar"><span id="pqNum"></span><span class="score" id="pqScore">0</span></div>
+  <div class="qtext" id="pqText"></div>
+  <div class="timer" id="pqTimer">20</div>
+  <div class="answers" id="pqAns"></div>
+</section>
+
+<!-- PLAYER LOCKED -->
+<section class="screen" id="plock">
+  <div class="tree">🦌</div>
+  <h2>Answer locked in!</h2>
+  <p class="tag">Did Santa’s elves agree with you? Let’s see…</p>
+</section>
+
+<!-- PLAYER RESULT -->
+<section class="screen" id="pres">
+  <div class="pbar"><span id="prName"></span><span class="score" id="prScore">0</span></div>
+  <div class="result" id="prHead"></div>
+  <div class="pts" id="prPts"></div>
+  <p class="tag" id="prRank" style="margin-top:18px"></p>
+</section>
+
+<!-- PLAYER END -->
+<section class="screen" id="pend">
+  <h1 class="logo" style="font-size:60px" id="peHead">Merry Christmas!</h1>
+  <div class="bigname" id="peRank"></div>
+  <p class="tag" id="peScore"></p>
+</section>
+
+<!-- GAME ENDED -->
+<section class="screen" id="gone">
+  <div class="tree">🧦</div>
+  <h2 id="goneMsg">The game has ended.</h2>
+  <button class="btn" onclick="location.reload()">Back to start</button>
+</section>
+
+<!-- BANNED -->
+<section class="screen" id="banned">
+  <div class="tree" id="banIcon">🚫</div>
+  <h2 id="banTitle">You’ve been banned</h2>
+  <p class="tag" id="banMsg" style="max-width:480px"></p>
+  <button class="btn" id="banRejoin" style="display:none">↩ Rejoin the game</button>
+</section>
+
+<!-- SINGLE PLAYER: setup -->
+<section class="screen" id="spSetup">
+  <button class="back" data-back="home">← Back</button>
+  <h1 class="logo" style="font-size:clamp(46px,10vw,76px)">Single player</h1>
+  <p class="tag" style="margin-bottom:16px">Choose your mode</p>
+  <div class="modes" id="spModes"></div>
+  <div class="card spopts">
+    <label>Category <select id="spCat"></select></label>
+    <label id="spCountL"><span id="spCountTxt">Number of questions (1–100)</span> <input id="spCount" class="numin" type="number" min="1" max="100" step="1" inputmode="numeric" value="10"></label>
+    <div class="modeinfo" id="spModeInfo"></div>
+    <div class="rulenote" id="spRule"></div>
+    <div class="best" id="spBest"></div>
+    <button class="btn" id="spStart">▶ Start</button>
+  </div>
+</section>
+
+<!-- SINGLE PLAYER: play -->
+<section class="screen" id="sp">
+  <div class="pbar"><span id="spInfo"></span><span><span class="score" id="spScore">0</span><button class="quit" id="spQuit" title="Quit">✕</button></span></div>
+  <div class="spcat" id="spCatLbl"></div>
+  <div class="qtext" id="spText" style="margin-top:10px"></div>
+  <div class="timer" id="spTimer">20</div>
+  <div class="answers" id="spAns"></div>
+  <div class="fb" id="spFb"></div>
+  <button class="btn" id="spNext" style="display:none;margin-top:10px">Next ▶</button>
+</section>
+
+<!-- SINGLE PLAYER: results -->
+<section class="screen" id="spEnd">
+  <p class="tag" id="seMode" style="margin-bottom:6px"></p>
+  <h1 class="logo" style="font-size:clamp(44px,10vw,72px)" id="seHead">Merry Christmas!</h1>
+  <div class="bigname" id="seMain"></div>
+  <p class="tag" id="seSub" style="margin-bottom:6px"></p>
+  <p class="tag" id="seBest" style="font-weight:600;color:var(--gold)"></p>
+  <div class="row">
+    <button class="btn" id="seAgain">🔁 Play again</button>
+    <button class="btn ghost" id="seModes">🎛️ Change mode</button>
+    <button class="btn ghost" id="seHome">🏠 Home</button>
+  </div>
+</section>
+
+<!-- HOST -->
+<section class="screen" id="host">
+  <div class="hbar">
+    <span class="t">Jingle Quiz · Host</span>
+    <span class="pinbox" id="hPinBox" style="display:none">PIN <b id="hPin"></b></span>
+    <span class="statusdot" id="hPlayers"></span>
+    <span style="flex:1"></span>
+    <button class="btn small red" id="hEnd" style="display:none">End game</button>
+  </div>
+  <div class="hwrap">
+    <div class="stage" id="stage"></div>
+    <div class="panel" id="ctrl">
+      <h3>🎅 Elf Control Center</h3>
+      <label style="font-weight:600;font-size:14px">Target
+        <select id="tgt"><option value="all">🎄 Everyone</option></select>
+      </label>
+      <div class="sep"></div>
+      <h3>💌 Send a text</h3>
+      <textarea id="msgIn" maxlength="200" placeholder="Ho ho ho! Hurry up, slowpokes…"></textarea>
+      <button class="btn small" id="msgSend">Send message</button>
+      <div class="sep"></div>
+      <h3>😈 Troll zone</h3>
+      <div class="trolls" id="trolls"></div>
+      <div class="sep"></div>
+      <h3>🏷️ Rename player</h3>
+      <div style="display:flex;gap:8px"><input id="renameIn" maxlength="16" placeholder="e.g. Sir Jingles"><button class="btn small" id="renameBtn">Go</button></div>
+      <div class="sep"></div>
+      <h3>🎵 Music</h3>
+      <select id="hMusic"></select>
+      <label class="chk"><input type="checkbox" id="hMusicAll" checked> Also play on players’ devices</label>
+      <div class="sep"></div>
+      <h3>🔒 Rules &amp; bans</h3>
+      <label class="chk"><input type="checkbox" id="hAnti" checked> Ban players who leave the page during the game</label>
+      <button class="btn small red" id="banBtn">🚫 Ban the selected player</button>
+      <div style="font-weight:700;font-size:14px">Banned players</div>
+      <div class="banlist" id="banList"></div>
+      <div style="font-size:12px;opacity:.6">Pick a player in “Target” to text, troll, rename or ban them. Click a name in the lobby to remove it.</div>
+    </div>
+  </div>
+</section>
+
+<div id="toast"><div class="from" id="toastFrom">Message from the Host</div><div class="msg" id="toastMsg"></div><div class="tap">Tap to dismiss</div><div id="toastBar"></div></div>
+<div class="overlay" id="ovWrong"><div id="ovWrongTxt"></div></div>
+<div class="overlay" id="ovFreeze">❄️ FROZEN ❄️<div style="font-size:22px;margin-top:10px">Jack Frost got you. Wait it out!</div></div>
+<div class="overlay" id="ovCoal"><div>🪨 You’ve been moved to the<br><span style="color:var(--red)">NAUGHTY LIST</span> 🪨</div></div>
+<div id="coalRain"></div>
+
+<div class="overlay" id="modal">
+  <div class="card">
+    <h2 style="margin:0 0 6px">🎅 Host login</h2>
+    <p style="margin:0 0 6px;font-size:15px;opacity:.8">Hosts can create games, text players and… cause a little holiday chaos.</p>
+    <input id="codeIn" type="password" autocomplete="off" placeholder="Host code" style="width:100%;font-size:22px;font-weight:600;text-align:center;padding:12px;border:3px solid #d8dde6;border-radius:10px;margin-top:8px;color:var(--ink)">
+    <button class="btn" id="loginBtn">Log in as host</button>
+    <button class="btn ghost" id="loginCancel">Cancel</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<button id="hostCorner">🎅 Host login</button>
+<button id="musicBtn" title="Music">🎵</button>
+<script>
+/* ================= CORE HELPERS ================= */
+const $ = id => document.getElementById(id);
+const SHAPES = ["⭐","🔔","🎄","🎁"];
+function el(tag, cls, txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+const BAD_CHARS = new RegExp('[' + [[0,31],[127,159],[8203,8207],[8234,8238],[8288,8303],[65279,65279]].map(([a,b])=>String.fromCharCode(a)+'-'+String.fromCharCode(b)).join('') + ']','g');
+const clean = s => String(s==null?'':s).replace(BAD_CHARS,'').trim();
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function store(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ const s=localStorage.getItem(k); return s? JSON.parse(s) : null; }catch(e){ return null; } }
+function hash(s){ let h=2166136261; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+function sha256js(str){ const K=[],H=[]; let n=2,c=0; const isP=x=>{ for(let f=2;f*f<=x;f++) if(x%f===0) return false; return true; }; const fr=x=>((x-Math.floor(x))*4294967296)|0;
+  while(c<64){ if(isP(n)){ if(c<8) H[c]=fr(Math.pow(n,1/2)); K[c]=fr(Math.pow(n,1/3)); c++; } n++; }
+  const bytes=[...new TextEncoder().encode(str)], l=bytes.length*8; bytes.push(128); while(bytes.length%64!==56) bytes.push(0);
+  for(let i=7;i>=0;i--) bytes.push(i>3?0:(l>>>(i*8))&255);
+  const r=(x,y)=>(x>>>y)|(x<<(32-y));
+  for(let i=0;i<bytes.length;i+=64){ const w=[]; for(let j=0;j<16;j++) w[j]=(bytes[i+4*j]<<24)|(bytes[i+4*j+1]<<16)|(bytes[i+4*j+2]<<8)|bytes[i+4*j+3];
+    for(let j=16;j<64;j++){ const s0=r(w[j-15],7)^r(w[j-15],18)^(w[j-15]>>>3), s1=r(w[j-2],17)^r(w[j-2],19)^(w[j-2]>>>10); w[j]=(w[j-16]+s0+w[j-7]+s1)|0; }
+    let [a,b,cc,d,e,f,g,h]=H;
+    for(let j=0;j<64;j++){ const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[j]+w[j])|0, t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&cc)^(b&cc)))|0; h=g; g=f; f=e; e=(d+t1)|0; d=cc; cc=b; b=a; a=(t1+t2)|0; }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+cc)|0; H[3]=(H[3]+d)|0; H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0; }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join(''); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); const hc=$('hostCorner'); if(hc) hc.style.display = /^sp/.test(id)? 'none' : ''; try{ window.scrollTo(0,0); }catch(e){} }
+
+/* sound effects (the music engine shares this audio context) */
+let actx=null;
+function audio(){ try{
+    if(!actx){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); }
+    if(actx.state!=='running' && actx.resume){ const r=actx.resume(); if(r && r.catch) r.catch(()=>{}); }
+  }catch(e){} return actx; }
+function tone(freq,start,dur,type,vol){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); o.type=type||'square'; o.frequency.value=freq; const v=vol||.08;
+  g.gain.setValueAtTime(v,a.currentTime+start); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+start+dur); o.connect(g); g.connect(a.destination); o.start(a.currentTime+start); o.stop(a.currentTime+start+dur+.05); }catch(e){} }
+function jingle(){ const N={C:523,D:587,E:659,F:698,G:784}; const notes="E E E- E E E- E G C D E-- F F F F F E E E E D D E D- G-".split(' '); let t=0;
+  for(const n of notes){ const len=.18*(1+(n.match(/-/g)||[]).length); tone(N[n[0]],t,len*.9,'triangle',.12); t+=len; } }
+function blip(ok){ ok? [523,659,784].forEach((f,i)=>tone(f,i*.08,.15,'triangle',.1)) : [300,200].forEach((f,i)=>tone(f,i*.12,.2,'sawtooth',.06)); }
+
+/* ================= QUESTION BANK =================
+   Hand-written rows: [category, question, CORRECT answer, wrong, wrong, wrong, (optional group)]
+   More questions are built from fact tables further down.
+   A "group" keeps closely related questions (where one would give away another) out of the same game. */
+const CATS = {S:"🎅 Santa & Reindeer", M:"🎬 Movies & Stories", C:"🎶 Songs & Carols", T:"📜 Traditions & History", F:"🍪 Food & Treats", W:"🌍 Around the World", N:"❄️ Winter & Nature", L:"🗣️ Languages"};
+
+const RAW = [
+ ["S","Counting Rudolph, how many reindeer pull Santa’s sleigh?","9","8","7","12"],
+ ["S","Which of these is NOT one of Santa’s reindeer?","Sparkle","Dasher","Comet","Prancer"],
+ ["S","Which reindeer is famous for his shiny red nose?","Rudolph","Blitzen","Cupid","Vixen"],
+ ["S","Where does Santa live?","The North Pole","The South Pole","Iceland","The Moon"],
+ ["S","Santa Claus is based on which saint?","St. Nicholas","St. Patrick","St. Valentine","St. George"],
+ ["S","St. Nicholas was a bishop in a town that is now in which country?","Turkey","Italy","Germany","Finland"],
+ ["S","What color are Santa’s boots traditionally?","Black","Red","Brown","Green"],
+ ["S","What do kids in the US traditionally leave out for Santa?","Milk and cookies","Tea and cake","Juice and chips","Soup and bread"],
+ ["S","What does Santa traditionally leave for naughty children?","A lump of coal","Socks","Homework","Broccoli"],
+ ["S","What does Santa famously check twice?","His list","His sleigh","The weather","His beard"],
+ ["S","The poem that begins “’Twas the night before Christmas” is officially titled what?","A Visit from St. Nicholas","The Night Before","Santa’s Big Ride","A Christmas Eve Lullaby","B:avisitfromstnicholas"],
+ ["S","How many reindeer are named in the 1823 poem “A Visit from St. Nicholas”?","8","9","6","12","B:avisitfromstnicholas"],
+ ["S","The reindeer names Donner and Blitzen mean what in German?","Thunder and lightning","Snow and ice","Fast and faster","Moon and stars"],
+ ["S","In which country is Santa Claus Village, in the town of Rovaniemi?","Finland","Norway","Canada","Sweden"],
+ ["S","In which US state is there a town called North Pole?","Alaska","Maine","Minnesota","Montana"],
+ ["S","Which company’s 1930s ads helped make the red-suited Santa famous?","Coca-Cola","Pepsi","McDonald’s","Disney"],
+
+ ["M","In the movie “Elf”, which city does Buddy travel to?","New York","Chicago","Boston","London","elf-ny"],
+ ["M","Who played Buddy in “Elf” (2003)?","Will Ferrell","Jim Carrey","Adam Sandler","Steve Martin"],
+ ["M","In “Elf”, the four main elf food groups are candy, candy canes, candy corn and…?","Syrup","Cookies","Cake","Chocolate","elf-syrup"],
+ ["M","In “Home Alone”, what is Kevin’s last name?","McCallister","McKenzie","Murphy","Mitchell"],
+ ["M","In “Home Alone 2”, which city does Kevin end up in by mistake?","New York","Miami","Paris","Chicago","ha2"],
+ ["M","Which movie features the line “Keep the change, ya filthy animal”?","Home Alone","Elf","Jingle All the Way","The Santa Clause"],
+ ["M","What is the name of the Grinch’s dog?","Max","Buddy","Rex","Cindy"],
+ ["M","In Dr. Seuss’s story, how many sizes does the Grinch’s heart grow?","3","2","5","10","grinch-heart"],
+ ["M","In “A Christmas Carol”, what is Scrooge’s first name?","Ebenezer","Jacob","Robert","Timothy"],
+ ["M","Who wrote “A Christmas Carol”?","Charles Dickens","Mark Twain","Jane Austen","Lewis Carroll"],
+ ["M","What is Bob Cratchit’s youngest son called in “A Christmas Carol”?","Tiny Tim","Little John","Small Sam","Wee Willie","tinytim"],
+ ["M","In “It’s a Wonderful Life”, what is the name of George Bailey’s guardian angel?","Clarence","Gabriel","Harold","Albert"],
+ ["M","In “Miracle on 34th Street”, which store does Kris Kringle work at?","Macy’s","Gimbels","Sears","Bloomingdale’s"],
+ ["M","Who plays Scott Calvin in “The Santa Clause” (1994)?","Tim Allen","Tom Hanks","Robin Williams","Steve Martin"],
+ ["M","In “Jingle All the Way”, which toy is the dad desperate to buy?","Turbo-Man","Buzz Lightyear","Robo-Dad","Action Max"],
+ ["M","In “The Nightmare Before Christmas”, who is the Pumpkin King?","Jack Skellington","Oogie Boogie","Zero","Lock"],
+
+ ["C","In “The Twelve Days of Christmas”, what is given on the fifth day?","Five gold rings","Five swans","Five geese","Five turtle doves"],
+ ["C","Counting every repeat, how many gifts are given in “The Twelve Days of Christmas”?","364","78","144","12"],
+ ["C","Which Christmas song begins “Dashing through the snow”?","Jingle Bells","Sleigh Ride","Let It Snow","Winter Wonderland","S:jinglebells"],
+ ["C","“Silent Night” was first written in which language?","German","English","French","Latin","S:silentnight"],
+ ["C","Who sang the 1994 hit “All I Want for Christmas Is You”?","Mariah Carey","Whitney Houston","Celine Dion","Madonna"],
+ ["C","Who made “White Christmas” a hit in 1942?","Bing Crosby","Frank Sinatra","Elvis Presley","Dean Martin"],
+ ["C","Which singer is famous for “Blue Christmas”?","Elvis Presley","Bing Crosby","Michael Bublé","Nat King Cole"],
+ ["C","Who first recorded “Rockin’ Around the Christmas Tree” in 1958?","Brenda Lee","Dolly Parton","Patsy Cline","Cher"],
+ ["C","Which band released “Last Christmas” in 1984?","Wham!","Queen","Duran Duran","ABBA"],
+ ["C","Who wrote and sang “Feliz Navidad”?","José Feliciano","Ricky Martin","Julio Iglesias","Carlos Santana"],
+ ["C","In the Rudolph song, what kind of weather made Santa need Rudolph’s nose?","Fog","Rain","A heat wave","Thunder"],
+ ["C","Which ballet features the Sugar Plum Fairy?","The Nutcracker","Swan Lake","Giselle","Cinderella","nutcracker-ballet"],
+ ["C","Who composed the music for “The Nutcracker”?","Tchaikovsky","Mozart","Beethoven","Bach"],
+ ["C","The “Hallelujah” chorus comes from which work by Handel?","Messiah","Water Music","Ode to Joy","The Four Seasons","S:messiah"],
+ ["C","Which carol tells of a king who looked out on the Feast of Stephen?","Good King Wenceslas","We Three Kings","The First Noel","O Holy Night","S:goodkingwenceslas"],
+
+ ["T","Which country started the tradition of the decorated Christmas tree?","Germany","Norway","USA","Italy"],
+ ["T","Under which plant are people supposed to kiss?","Mistletoe","Holly","Ivy","Poinsettia"],
+ ["T","Which date is Boxing Day?","December 26","December 24","January 1","December 31"],
+ ["T","What is the four-week season leading up to Christmas called?","Advent","Lent","Epiphany","Candlemas"],
+ ["T","Which feast on January 6 comes right after the Twelve Days of Christmas?","Epiphany","New Year’s Day","Boxing Day","Candlemas"],
+ ["T","Which red-leaved Christmas plant comes from Mexico?","Poinsettia","Holly","Amaryllis","Rose"],
+ ["T","In which year was the first commercial Christmas card sold in England?","1843","1776","1901","1925"],
+ ["T","In “Xmas”, what does the X stand for?","The Greek letter chi, for Christ","A kiss","The number ten","A mystery gift"],
+ ["T","What is the big log traditionally burned at Christmas called?","The Yule log","The Advent log","The Noel stick","The holly log"],
+ ["T","In the Nativity story, who brought gold, frankincense and myrrh?","The Wise Men","The shepherds","The angels","The innkeeper"],
+ ["T","In which year was Rudolph the Red-Nosed Reindeer created?","1939","1902","1955","1970"],
+ ["T","Which country sends London a Christmas tree for Trafalgar Square every year?","Norway","Sweden","Finland","Denmark"],
+ ["T","What pops out of a British Christmas cracker?","A paper hat, a joke and a small toy","Popcorn","A firework","A candy cane"],
+ ["T","In which year did Christmas become a US federal holiday?","1870","1776","1912","1801"],
+
+ ["F","What is the classic flavor of a candy cane?","Peppermint","Cherry","Cinnamon","Vanilla"],
+ ["F","Which spiced Christmas cookie is often shaped like a little man?","Gingerbread","Shortbread","Snickerdoodle","Macaron"],
+ ["F","What is eggnog mainly made from?","Milk, cream, sugar and eggs","Apple juice and spices","Melted ice cream","Coffee and cream"],
+ ["F","What is the French Christmas cake shaped like a log called?","Bûche de Noël","Croquembouche","Galette des Rois","Crème brûlée"],
+ ["F","Stollen, a fruit bread dusted with sugar, comes from which country?","Germany","France","Italy","Spain"],
+ ["F","Panettone, a tall sweet bread, comes from which country?","Italy","Spain","Greece","Portugal"],
+ ["F","What were mince pies originally filled with?","Meat","Chocolate","Cheese","Pumpkin"],
+ ["F","What is traditionally hidden in a Christmas pudding for luck?","A silver coin","A key","A button","A bean"],
+ ["F","What is poured over a Christmas pudding and set alight?","Brandy","Cola","Vinegar","Olive oil"],
+ ["F","In Japan, which meal is a hugely popular Christmas tradition?","KFC fried chicken","Pizza","Burgers","Ramen"],
+ ["F","What is wassail?","A hot spiced drink","A Christmas dance","A type of cake","A sled race","wassail"],
+ ["F","What is the main ingredient of marzipan?","Almonds","Peanuts","Coconut","Chestnuts"],
+ ["F","What do kids often leave out for Santa’s reindeer?","Carrots","Chocolate","Popcorn","Pizza"],
+
+ ["W","Las Posadas, a Mexican Christmas celebration, lasts how many nights?","9","3","7","12"],
+ ["W","In Italy, which kindly witch brings gifts on Epiphany?","La Befana","La Strega","Nonna Natale","La Fata"],
+ ["W","How many Yule Lads visit children in Iceland before Christmas?","13","7","9","24"],
+ ["W","Which horned creature punishes naughty children in Austrian and German folklore?","Krampus","Yeti","Nessie","Chupacabra","krampus"],
+ ["W","The Yule Cat, said to gobble up people without new clothes, comes from which country?","Iceland","Norway","Finland","Sweden"],
+ ["W","What is Santa called in France?","Père Noël","Babbo Natale","Weihnachtsmann","Ded Moroz"],
+ ["W","How does Sinterklaas arrive in the Netherlands?","By steamboat from Spain","By train from Belgium","By helicopter","By flying sleigh"],
+ ["W","What do Dutch children put out for Sinterklaas to fill?","Their shoes","Stockings","Hats","Buckets"],
+ ["W","Russia’s winter gift-bringer “Ded Moroz” translates as what?","Grandfather Frost","Father Christmas","Snow King","Uncle Winter"],
+ ["W","In Australia, Christmas falls in which season?","Summer","Winter","Spring","Autumn"],
+ ["W","In Sweden, whose feast on December 13 features girls wearing crowns of candles?","St. Lucia","St. Bridget","St. Agnes","St. Anne"],
+ ["W","What is Glühwein, sold at German Christmas markets?","Hot spiced wine","Gingerbread","Roasted nuts","A wooden toy"],
+ ["W","In Ukraine, which ornament is hung on trees for good luck?","A spider web","A pickle","A horseshoe","A fish"],
+ ["W","Which ornament is hidden in the tree, with a prize for whoever finds it first?","A pickle","A carrot","A mouse","A key"],
+
+ ["N","How many points does a snowflake usually have?","6","4","5","8"],
+ ["N","At what temperature does water freeze in Fahrenheit?","32°F","0°F","10°F","100°F"],
+ ["N","What is another name for the Northern Lights?","Aurora borealis","Aurora australis","Cumulus","The Milky Way"],
+ ["N","What is the shortest day of the year in the Northern Hemisphere called?","The winter solstice","The spring equinox","Leap day","The summer solstice","solstice"],
+ ["N","What is a baby reindeer called?","A calf","A fawn","A kid","A cub"],
+ ["N","In North America, wild reindeer are usually called what?","Caribou","Moose","Elk","Bison"],
+ ["N","What do reindeer mostly eat in winter?","Lichen","Fish","Pine cones","Berries"],
+ ["N","Unlike most female deer, female reindeer grow what?","Antlers","Tusks","Manes","Wings","reindeer-antlers"],
+ ["N","What is a group of reindeer called?","A herd","A pack","A flock","A pride"],
+ ["N","Polar bears live around which pole?","The North Pole","The South Pole","Both poles","Neither"],
+ ["N","Penguins live mostly in which half of the world?","The Southern Hemisphere","The Northern Hemisphere","Both equally","Only at the equator"],
+ ["N","Christmas trees are usually what kind of tree?","Evergreen conifers","Palm trees","Oak trees","Maple trees"],
+];
+
+const EXTRA = [
+ /* Traditions & history */
+ ["T","Which royal helped make Christmas trees popular in Britain in the 1840s?","Prince Albert","King Henry VIII","Queen Elizabeth I","King George III"],
+ ["T","Who invented the Christmas cracker in 1840s London?","Tom Smith","Charles Dickens","Henry Cole","Thomas Edison"],
+ ["T","In 1882, the first electric Christmas tree lights were shown by a partner of which inventor?","Thomas Edison","Nikola Tesla","Alexander Graham Bell","Benjamin Franklin"],
+ ["T","Whose Puritan-era government is famous for banning Christmas in England in the 1640s and 1650s?","Oliver Cromwell","Henry VIII","Queen Victoria","Winston Churchill"],
+ ["T","Which American colony banned celebrating Christmas from 1659 to 1681?","Massachusetts","Virginia","New York","Georgia"],
+ ["T","The famous 1914 Christmas Truce happened during which war?","World War I","World War II","The American Civil War","The Korean War"],
+ ["T","NORAD’s Santa tracker began in 1955 after a misprinted phone number in an ad from which store?","Sears","Macy’s","Walmart","Target"],
+ ["T","Which cartoonist drew famous pictures of Santa for Harper’s Weekly in the 1800s?","Thomas Nast","Walt Disney","Norman Rockwell","Charles Schulz"],
+ ["T","“Yes, Virginia, there is a Santa Claus” was first printed in 1897 as what?","A newspaper editorial","A children’s book","A Christmas card","A song"],
+ ["T","Tinsel was originally made from which material?","Real silver","Gold","Plastic","Paper"],
+ ["T","Glass Christmas ornaments were first made in the town of Lauscha, in which country?","Germany","Italy","Poland","Austria"],
+ ["T","Before electric lights, what did people put on Christmas trees to make them glow?","Candles","Fireflies","Glow sticks","Neon tubes"],
+ ["T","Which ancient Roman festival in December involved feasting and giving gifts?","Saturnalia","Lupercalia","Floralia","Vinalia"],
+ ["T","In Norse myth, which plant was used to harm the god Baldur?","Mistletoe","Holly","Ivy","Pine"],
+ ["T","The word “Yule” comes from old languages of which part of the world?","Northern Europe","Ancient Egypt","South America","Japan"],
+ ["T","The word “Noël” comes from a Latin word meaning what?","Birth","Snow","Song","Light"],
+ ["T","A candy cane is often said to represent what?","A shepherd’s crook","A reindeer antler","An icicle","Santa’s walking stick"],
+ ["T","Which tradition began near the White House in 1923?","The National Christmas Tree lighting","The Easter Egg Roll","The turkey pardon","The Rose Parade"],
+ ["T","In which year did workers put up the first Christmas tree at Rockefeller Center?","1931","1922","1945","1958"],
+ ["T","How old was Virginia O’Hanlon when she asked a newspaper if Santa was real?","8","6","10","12"],
+ ["T","Which was the first US state to make Christmas a legal holiday, in 1836?","Alabama","New York","Texas","Ohio"],
+ ["T","In the UK, who traditionally gives a Christmas Day message on TV?","The monarch","The Prime Minister","The Archbishop of Canterbury","The Mayor of London"],
+ ["T","Which king gave the first royal Christmas broadcast, on radio in 1932?","George V","Edward VII","George VI","Edward VIII"],
+ ["T","What is a Christingle, used in some church services?","An orange with a candle","A Christmas bell","A paper star","A wooden sleigh"],
+ ["T","Stir-up Sunday, when people make Christmas pudding, comes just before which season?","Advent","Lent","Easter","Summer"],
+ ["T","Why do some people put an orange in Christmas stockings?","It recalls St. Nicholas’s gold","To keep the stocking warm","To feed the reindeer","For good eyesight","nick-gold"],
+ ["T","According to legend, what did St. Nicholas secretly give three poor sisters?","Bags of gold","Puppies","Warm coats","A sleigh","nick-gold"],
+ ["T","Which postal code does Canada Post use for Santa?","H0H 0H0","N0R 7H5","X0X 0X0","S4N 7A1"],
+ ["T","The Twelve Days of Christmas begin on which day?","December 25","December 1","December 13","January 1"],
+ ["T","Robins on old British Christmas cards are linked to Victorian postmen who wore what?","Red jackets","Green hats","Bells","Feathers"],
+ ["T","In 336 AD, the earliest recorded December 25 Christmas took place in which city?","Rome","Athens","Jerusalem","Alexandria"],
+ ["T","Which saint is credited with the first living Nativity scene, in 1223?","St. Francis of Assisi","St. Patrick","St. Nicholas","St. Peter"],
+ ["T","What is the season from Christmas Day to Epiphany called?","Christmastide","Lent","Advent","Ordinary Time"],
+ ["T","In the Nativity story, in which town was Jesus born?","Bethlehem","Nazareth","Jerusalem","Jericho"],
+ ["T","Mary and Joseph traveled to Bethlehem from which town?","Nazareth","Jerusalem","Cairo","Damascus"],
+ ["T","Where was baby Jesus laid, because there was no room at the inn?","A manger","A basket","A golden cradle","A boat"],
+ ["T","Which angel told Mary she would have a baby?","Gabriel","Michael","Raphael","Uriel"],
+ ["T","What guided the Wise Men to Jesus?","A star","A map","A comet’s tail","An angel’s song"],
+ ["T","Which king tried to find baby Jesus?","King Herod","King David","King Solomon","King Arthur"],
+ ["T","In Luke’s Gospel, who are the first to hear about the birth from angels?","Shepherds","Fishermen","Innkeepers","Soldiers"],
+ ["T","What does the name “Emmanuel” mean?","God with us","Prince of peace","Born in winter","Shining star"],
+ ["T","What was Joseph’s trade?","Carpenter","Fisherman","Shepherd","Baker"],
+ ["T","After the Wise Men’s visit, the family fled to which country?","Egypt","Greece","Persia","Rome"],
+ ["T","Which two Gospels tell the story of Jesus’s birth?","Matthew and Luke","Mark and John","Matthew and John","Luke and Mark"],
+ ["T","What is a crèche?","A Nativity scene","A Christmas cake","A sleigh","A carol"],
+ ["T","Frankincense and myrrh are both what?","Fragrant tree resins","Types of gold","Flower petals","Fine fabrics"],
+
+ /* Winter & nature */
+ ["N","Who took the first known photograph of a single snowflake, in 1885?","Wilson Bentley","Thomas Edison","Ansel Adams","Louis Daguerre"],
+ ["N","Snowflakes are made of what?","Ice crystals","Frozen raindrops","Tiny clouds","Salt"],
+ ["N","Soft little pellets of snow coated in rime ice are called what?","Graupel","Hoarfrost","Drizzle","Slush"],
+ ["N","Earth is closest to the Sun in which month?","January","June","March","September"],
+ ["N","When the Sun stays below the horizon all day in the Arctic winter, it’s called what?","Polar night","Midnight sun","Equinox","Eclipse"],
+ ["N","What is under the North Pole?","Floating sea ice over ocean","A rocky island","A frozen volcano","A pine forest"],
+ ["N","What color is a polar bear’s skin?","Black","White","Pink","Blue"],
+ ["N","Which animal’s fur turns white for winter?","Arctic fox","Polar bear","Moose","Raccoon"],
+ ["N","Reindeer eyes change color in winter, from gold to what?","Blue","Red","Green","Black"],
+ ["N","Which reindeer usually still have their antlers on Christmas Day?","Mostly the females","Only the males","None of them","Only the babies","reindeer-antlers"],
+ ["N","Reindeer can see which kind of light that people can’t?","Ultraviolet","X-rays","Radio waves","Microwaves"],
+ ["N","On holly plants, which ones grow red berries?","Female plants","Male plants","Only young plants","Every plant"],
+ ["N","Mistletoe grows by attaching itself to what?","Branches of trees","Rocks","Rooftops","Riverbeds"],
+ ["N","The red “petals” of a poinsettia are actually what?","Colorful leaves (bracts)","Flowers","Berries","Seeds"],
+ ["N","About how long does a farm Christmas tree grow before it’s cut?","About 7–10 years","About 1 year","About 3 months","About 50 years"],
+ ["N","Which popular Christmas tree is not actually a true fir?","Douglas fir","Fraser fir","Noble fir","Balsam fir"],
+ ["N","Cranberry farmers flood their bogs at harvest because cranberries do what?","Float","Sink","Dissolve","Glow"],
+ ["N","Cinnamon comes from which part of a tree?","The bark","The roots","The leaves","The sap"],
+ ["N","Cloves are the dried what of a tree?","Flower buds","Seeds","Roots","Bark"],
+ ["N","Vanilla comes from which kind of plant?","An orchid","A cactus","A palm tree","A fern"],
+ ["N","Peppermint is a cross between watermint and which other mint?","Spearmint","Catmint","Chocolate mint","Applemint"],
+ ["N","In 1887, a giant snowflake about 15 inches wide was reported in which US state?","Montana","Alaska","Maine","Colorado"],
+ ["N","Why does snow look white?","It reflects and scatters all colors of light","It is full of salt","It absorbs blue light","It glows in the cold"],
+ ["N","Roughly what latitude is the Arctic Circle?","66.5° North","45° North","23.5° North","80° North"],
+ ["N","Which bird appears on many British Christmas cards?","The robin","The parrot","The flamingo","The pelican"],
+ ["N","Millions of red crabs famously migrate on Christmas Island, which belongs to which country?","Australia","New Zealand","Indonesia","The United Kingdom"],
+ ["N","Sleigh bells belong to which family of instruments?","Percussion","Brass","Strings","Woodwind"],
+ ["N","Nutmeg’s lacy red covering is sold as which spice?","Mace","Saffron","Paprika","Allspice"],
+
+ /* Around the world */
+ ["W","In Catalonia, which smiling log is “fed” and then tapped with sticks to give presents?","Caga Tió","Olentzero","El Gordo","La Befana"],
+ ["W","Which cheeky little figure is traditionally hidden in Catalan nativity scenes?","The Caganer","The Grinch","Krampus","Pulcinella"],
+ ["W","In the Basque Country, which charcoal-maker brings gifts on Christmas Eve?","Olentzero","Caga Tió","Sinterklaas","Jultomten"],
+ ["W","In the Philippines, the nine dawn Masses before Christmas are called what?","Simbang Gabi","Las Posadas","Noche Buena","Parol"],
+ ["W","What is a “parol” in the Philippines?","A star-shaped lantern","A rice cake","A Christmas song","A gift box"],
+ ["W","In Caracas, Venezuela, how do many people traditionally travel to early Christmas Mass?","On roller skates","On camels","By boat","On skis"],
+ ["W","In Norway, what do some families hide on Christmas Eve to keep witches away?","Their brooms","Their shoes","Their spoons","Their candles"],
+ ["W","In Sweden, which cartoon character’s TV special is a Christmas Eve tradition?","Donald Duck","Mickey Mouse","Bugs Bunny","Popeye"],
+ ["W","Iceland’s “Jólabókaflóð” tradition means giving what on Christmas Eve?","Books","Candles","Socks","Chocolate coins"],
+ ["W","In Poland, why is an extra place set at the Christmas Eve table?","For an unexpected guest","For Santa","For a pet","For good luck with money"],
+ ["W","In Poland, Christmas Eve dinner traditionally starts when what appears in the sky?","The first star","The moon","Snow","A rainbow"],
+ ["W","In the Czech Republic, which fish is sometimes kept in the bathtub before Christmas?","Carp","Salmon","Tuna","Cod"],
+ ["W","In Guatemala, what do people burn on December 7 to “clean out” the old year?","An effigy of the devil","Old shoes","Christmas cards","Pine cones","guatemala-devil"],
+ ["W","The Welsh Mari Lwyd tradition features what?","A horse’s skull on a pole","A giant snowman","A dancing goat","A golden crown"],
+ ["W","In Scotland, being the first visitor of the New Year is called what?","First-footing","Wassailing","Mumming","Hogging"],
+ ["W","In Ireland, what is traditionally placed in the window on Christmas Eve?","A lit candle","A straw wreath","A stocking","A bell"],
+ ["W","New Zealand’s “Christmas tree” with bright red flowers is called what?","Pōhutukawa","Kauri","Kōwhai","Rimu"],
+ ["W","In Finland, many families visit which place on Christmas Eve?","The sauna","The beach","The zoo","The cinema"],
+ ["W","In Greece, besides trees, people traditionally decorate models of what?","Boats","Houses","Horses","Lighthouses"],
+ ["W","Which German city’s Christkindlesmarkt is one of the world’s most famous Christmas markets?","Nuremberg","Paris","Madrid","Lisbon"],
+ ["W","In the Philippines, the Christmas season famously begins in which month?","September","November","December","January"],
+ ["W","In Japan, Christmas Eve is especially popular as what?","A romantic date night","A day of fasting","A family picnic","A school holiday"],
+ ["W","Las Posadas re-enacts what?","Mary and Joseph’s search for shelter","The Wise Men’s journey","Santa’s first flight","A royal wedding"],
+ ["W","In Italy, a Nativity scene is called what?","Presepe","Befana","Panettone","Zampogna"],
+ ["W","Spain’s huge Christmas lottery, drawn on December 22, is nicknamed what?","El Gordo (the fat one)","La Grande","El Rey","La Navidad"],
+ ["W","The Ukrainian song that became “Carol of the Bells” was originally about which bird?","A swallow","A robin","A dove","A partridge"],
+ ["W","Kiritimati (Christmas Island) in the Pacific belongs to which country?","Kiribati","Fiji","Tonga","Samoa"],
+ ["W","Christmas Island in the Indian Ocean was named after being sighted on Christmas Day in which year?","1643","1492","1776","1888"],
+ ["W","In Mexico, posada piñatas are traditionally shaped like what?","A star with seven points","A reindeer","A snowman","A Christmas tree"],
+ ["W","Dresden’s Striezelmarkt, first held in 1434, is named after what?","A kind of Christmas bread","A famous king","A river","A church bell"],
+
+ /* Movies & stories */
+ ["M","In “A Christmas Story”, what does Ralphie want for Christmas?","A Red Ryder BB gun","A bicycle","A puppy","A train set"],
+ ["M","In “A Christmas Story”, what “major award” does Ralphie’s dad win?","A leg lamp","A trophy","A turkey","A new car"],
+ ["M","In “A Christmas Story”, what does Flick get stuck to a frozen flagpole?","His tongue","His mitten","His scarf","His hat"],
+ ["M","In “A Christmas Story”, what do the neighbor’s dogs steal?","The Christmas turkey","The presents","The tree","Ralphie’s glasses"],
+ ["M","In “Home Alone”, what do the burglars Harry and Marv call themselves?","The Wet Bandits","The Night Crawlers","The Snow Thieves","The Christmas Crooks"],
+ ["M","In “Home Alone”, where does Kevin’s family fly for Christmas?","Paris","London","Rome","Hawaii"],
+ ["M","In “Home Alone 2”, which famous hotel does Kevin stay at?","The Plaza Hotel","The Ritz","The Waldorf Astoria","The Savoy","ha2"],
+ ["M","Who composed the music for “Home Alone”?","John Williams","Hans Zimmer","Danny Elfman","Alan Menken"],
+ ["M","In “Elf”, what is the job of Buddy’s dad, Walter?","Children’s book publisher","Toy store owner","Taxi driver","Mall Santa"],
+ ["M","In “Elf”, which department store does Buddy work at?","Gimbels","Macy’s","Bloomingdale’s","Sears"],
+ ["M","In “Elf”, what does Buddy pour on his spaghetti?","Maple syrup","Hot fudge","Ketchup","Eggnog","elf-syrup"],
+ ["M","In “Elf”, which tunnel does Buddy walk through on his way to the big city?","The Lincoln Tunnel","The Holland Tunnel","The Channel Tunnel","The Brooklyn Tunnel","elf-ny"],
+ ["M","In “The Polar Express”, what is the first gift of Christmas?","A sleigh bell","A snow globe","A golden ticket","A teddy bear"],
+ ["M","In the 1964 “Rudolph” TV special, what does Hermey the elf want to be?","A dentist","A pilot","A chef","A singer"],
+ ["M","In the 1964 “Rudolph” TV special, where do unwanted toys live?","The Island of Misfit Toys","The Land of Lost Things","Toyland Valley","The Broken Toy Box"],
+ ["M","In the 1964 “Rudolph” TV special, who is Rudolph’s father?","Donner","Comet","Blitzen","Dasher"],
+ ["M","In “Frosty the Snowman” (1969), where does Frosty melt?","In a greenhouse","On a beach","In a kitchen","On a train"],
+ ["M","In “A Charlie Brown Christmas”, what kind of tree does Charlie Brown pick?","A small, scrawny real tree","A giant silver tree","A pink plastic tree","A palm tree"],
+ ["M","Who wrote the jazz music for “A Charlie Brown Christmas”?","Vince Guaraldi","Duke Ellington","Louis Armstrong","Miles Davis"],
+ ["M","In “How the Grinch Stole Christmas!”, where does the Grinch live?","Mount Crumpit","Mount Snowdon","Candy Cane Peak","Whoville Hill"],
+ ["M","Dr. Seuss wrote that the Grinch’s heart was how many sizes too small?","2","1","3","5","grinch-heart"],
+ ["M","In “Gremlins”, what must you never do after midnight?","Feed the mogwai","Turn on the lights","Open presents","Sing carols"],
+ ["M","In “Christmas Vacation”, what does Clark get instead of a Christmas bonus?","A Jelly of the Month Club membership","A fruitcake","A gift card","A new sled"],
+ ["M","In “Die Hard”, what is the name of the skyscraper?","Nakatomi Plaza","Hudson Tower","Empire Plaza","Gruber Tower"],
+ ["M","In “The Muppet Christmas Carol”, who narrates as Charles Dickens?","Gonzo","Kermit","Fozzie Bear","Animal"],
+ ["M","In “The Muppet Christmas Carol”, who plays Bob Cratchit?","Kermit the Frog","Gonzo","Fozzie Bear","Miss Piggy"],
+ ["M","In “The Nightmare Before Christmas”, what is special about Zero’s nose?","It glows","It’s a carrot","It squeaks","It’s a bell"],
+ ["M","In “It’s a Wonderful Life”, what is George Bailey’s hometown called?","Bedford Falls","Stars Hollow","Whoville","Hawkins"],
+ ["M","In “It’s a Wonderful Life”, whose flower petals end up in George’s pocket?","Zuzu’s","Mary’s","Violet’s","Mr. Potter’s"],
+ ["M","In “Miracle on 34th Street” (1947), who delivers sacks of letters to court to help Kris?","The US Post Office","The police","The mayor’s office","The children of New York"],
+ ["M","In “Klaus”, what is Jesper’s job?","Postman","Toymaker","Teacher","Sailor"],
+ ["M","In “The Snowman” (1982), where do the boy and the snowman fly to?","The North Pole","The Moon","London","The South Pole"],
+ ["M","In “The Nutcracker”, who gives Clara the nutcracker?","Drosselmeyer","The Mouse King","Santa Claus","The Sugar Plum Fairy"],
+ ["M","In “The Nutcracker”, who does the Nutcracker battle?","The Mouse King","The Snow Queen","A giant","A dragon"],
+ ["M","In “A Christmas Carol”, what was the name of Scrooge’s dead business partner?","Jacob Marley","Fred Holly","Ned Bramble","Silas Crane"],
+ ["M","In “A Christmas Carol”, what is Scrooge’s famous grumpy phrase?","“Bah! Humbug!”","“Bah! Rubbish!”","“Ho ho no!”","“Fiddlesticks!”"],
+ ["M","In “A Christmas Carol”, which ghost never speaks?","The Ghost of Christmas Yet to Come","The Ghost of Christmas Past","The Ghost of Christmas Present","Jacob Marley"],
+ ["M","In “A Christmas Carol”, what does Scrooge send to the Cratchits on Christmas morning?","A prize turkey","A goose","A bag of coins","A Christmas tree"],
+ ["M","In “A Christmas Carol”, what is Tiny Tim’s famous line?","“God bless us, every one!”","“Merry Christmas to all!”","“Ho ho ho!”","“Peace on Earth!”","tinytim"],
+ ["M","In “Jingle All the Way”, who plays Myron the mailman?","Sinbad","Eddie Murphy","Chris Rock","Martin Lawrence"],
+ ["M","In “The Year Without a Santa Claus”, which two brothers control the weather?","Heat Miser and Snow Miser","Jack and Frost","Sun and Moon","Thunder and Lightning"],
+ ["M","In “Home Alone”, which pizza place delivers to Kevin?","Little Nero’s","Pizza Palace","Big Tony’s","Mario’s"],
+ ["M","In “Love Actually”, what does Mark use to tell Juliet how he feels?","Cue cards","A text message","A billboard","A song on the radio"],
+ ["M","Which studio made the stop-motion “Rudolph the Red-Nosed Reindeer” (1964)?","Rankin/Bass","Pixar","Aardman","Laika"],
+ ["M","In “The Santa Clause”, what happens when Scott puts on Santa’s suit?","He becomes the new Santa","He shrinks to elf size","He turns into a reindeer","He travels back in time"],
+ ["M","Which British studio co-made the animated film “Arthur Christmas”?","Aardman","Pixar","DreamWorks","Blue Sky"],
+
+ /* Santa */
+ ["S","In “A Visit from St. Nicholas”, Santa’s belly shakes like a bowl full of what?","Jelly","Pudding","Snow","Soup","B:avisitfromstnicholas"],
+ ["S","In “A Visit from St. Nicholas”, what is Santa dressed in, from his head to his foot?","Fur","Velvet","Wool","Silk","B:avisitfromstnicholas"],
+ ["S","In “A Visit from St. Nicholas”, what does Santa do just before rising up the chimney?","Lays a finger beside his nose","Claps his hands twice","Rings a bell","Sneezes","B:avisitfromstnicholas"],
+ ["S","Which reindeer shares its name with the Roman god of love?","Cupid","Vixen","Comet","Dancer"],
+ ["S","Which reindeer shares its name with a female fox?","Vixen","Cupid","Prancer","Dasher"],
+ ["S","Which reindeer shares its name with an icy space traveler with a glowing tail?","Comet","Blitzen","Cupid","Dancer"],
+ ["S","The name “Kris Kringle” comes from the German “Christkindl”, which means what?","Christ Child","Christmas King","Snow Man","Gift Giver"],
+ ["S","Before red became standard, Santa was sometimes pictured wearing which color?","Green","Purple","Orange","Pink"],
+ ["S","What does Santa traditionally ride on Christmas Eve?","A flying sleigh","A rocket","A hot-air balloon","A train"],
+
+ /* Food */
+ ["F","What is “figgy pudding”?","A Christmas pudding","A fig smoothie","A type of cookie","A fruit salad"],
+ ["F","Plum pudding usually contains no plums. What did “plums” once mean?","Raisins","Cherries","Apples","Dates"],
+ ["F","Which nuts are famously roasted on an open fire at Christmas?","Chestnuts","Peanuts","Almonds","Cashews"],
+ ["F","Eggnog is often topped with a sprinkle of which spice?","Nutmeg","Paprika","Cumin","Turmeric"],
+ ["F","Fruitcake is often soaked in what to help it keep?","Brandy or rum","Milk","Lemonade","Maple syrup"],
+ ["F","In the UK, what are “pigs in blankets”?","Small sausages wrapped in bacon","Ham sandwiches","Pastry piglets","Sausage rolls"],
+ ["F","Which vegetable is a famously divisive British Christmas side dish?","Brussels sprouts","Carrots","Peas","Potatoes"],
+ ["F","Which sauce is traditionally served with Christmas turkey?","Cranberry sauce","Ketchup","Soy sauce","Barbecue sauce"],
+ ["F","Traditionally, how many dishes are served at a Polish Christmas Eve supper?","12","5","7","20"],
+ ["F","What is the Italian-American Christmas Eve seafood dinner called?","The Feast of the Seven Fishes","The Fish Fry Festival","The Sea Supper","The Night of Clams"],
+ ["F","In the Ghost of Christmas Present’s vision, what bird do the Cratchits eat?","A goose","A turkey","A duck","A chicken"],
+ ["F","Candy canes were originally what color?","All white","Red and green","All red","Blue and white"],
+ ["F","In the UK, what is often left out for Santa, along with a carrot for the reindeer?","A mince pie","A slice of pizza","A doughnut","A bowl of soup"],
+ ["F","Which meringue dessert is a Christmas favorite in Australia and New Zealand?","Pavlova","Tiramisu","Baklava","Cheesecake"],
+ ["F","Snickerdoodle cookies are rolled in sugar and which spice?","Cinnamon","Ginger","Nutmeg","Cloves"],
+ ["F","Hot cocoa is made from the beans of which tree?","Cacao","Coffee","Vanilla","Carob"],
+ ["F","The toast “wassail” comes from Old English words meaning what?","“Be well”","“Drink up”","“Merry Christmas”","“Cheers to snow”","wassail"],
+ ["F","What is a sugarplum?","A small round sweet","A purple plum","A Christmas cake","A plum tree"],
+ ["F","Peppermint bark is chocolate topped with what?","Crushed candy canes","Tree bark","Marshmallows","Sprinkles"],
+ ["F","Which spice gives gingerbread its name?","Ginger","Cinnamon","Nutmeg","Cardamom"],
+
+ /* Songs & carols */
+ ["C","Which song was the first ever broadcast from space, in 1965?","Jingle Bells","Silent Night","White Christmas","Deck the Halls","S:jinglebells"],
+ ["C","The barking-dog version of “Jingle Bells” was released in 1955 by which group?","The Singing Dogs","The Chipmunks","The Beagles","The Hound Dogs","S:jinglebells"],
+ ["C","“Silent Night” was first performed in 1818 in which country?","Austria","Germany","Switzerland","Italy","S:silentnight"],
+ ["C","Which instrument accompanied the first performance of “Silent Night”?","A guitar","An organ","A violin","A harp","S:silentnight"],
+ ["C","The melody of “Deck the Halls” comes from which country?","Wales","Ireland","France","Germany"],
+ ["C","“Let It Snow! Let It Snow! Let It Snow!” was written during which kind of weather?","A summer heat wave","A blizzard","A thunderstorm","A foggy night","S:letitsnowletitsnowletitsnow"],
+ ["C","“Have Yourself a Merry Little Christmas” first appeared in which film?","Meet Me in St. Louis","White Christmas","Holiday Inn","It’s a Wonderful Life","S:haveyourselfamerrylittlechristmas"],
+ ["C","“Silver Bells” was first sung in which Bob Hope film?","The Lemon Drop Kid","Road to Rio","Holiday Inn","White Christmas"],
+ ["C","“White Christmas” first appeared in which 1942 film?","Holiday Inn","White Christmas","Going My Way","Meet Me in St. Louis","S:whitechristmas"],
+ ["C","“O Holy Night” was composed in which country?","France","Italy","England","Germany","S:oholynight"],
+ ["C","“Good King Wenceslas” is about a duke from which land?","Bohemia","Bavaria","Burgundy","Brittany","S:goodkingwenceslas"],
+ ["C","The “Waltz of the Flowers” comes from which ballet?","The Nutcracker","Swan Lake","Sleeping Beauty","Giselle","nutcracker-ballet"],
+ ["C","Handel’s “Messiah” was first performed in 1742 in which city?","Dublin","London","Vienna","Rome","S:messiah"],
+ ["C","The orchestral piece “Sleigh Ride” was first recorded by which orchestra?","The Boston Pops","The Berlin Philharmonic","The London Symphony","The Vienna Philharmonic","S:sleighride"],
+ ["C","In “We Three Kings”, where are the kings traveling from?","The Orient (the East)","The North Pole","Rome","Egypt","S:wethreekings"],
+ ["C","Which carol is sung to the tune of “Greensleeves”?","What Child Is This?","Away in a Manger","The First Noel","Joy to the World"],
+ ["C","What was a “carol” originally?","A song with dancing","A type of bell","A Christmas poem","A church prayer"],
+ ["C","“Auld Lang Syne”, sung at New Year, was written down by which poet?","Robert Burns","William Shakespeare","Lord Byron","Charles Dickens"],
+];
+
+/* ---------- build the bank ---------- */
+const QUESTIONS = [];
+let GID = 0;
+const norm = s => String(s).toLowerCase().replace(/[(][^)]*[)]/g,'').replace(/[^a-z0-9]/g,'');
+function addQ(c, t, o, g){ QUESTIONS.push({c, t, o, g: g || ('q'+(GID++))}); }
+function others(all, correct, n, banned){ const ban=new Set([correct].concat(banned||[])); return shuffle([...new Set(all)].filter(v=>!ban.has(v))).slice(0,n); }
+function yearsNear(y){ const s=new Set(); let guard=0; while(s.size<3 && guard++<300){ const d=y+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12)); if(d!==y && d<=2026) s.add(String(d)); } return [...s]; }
+RAW.concat(EXTRA).forEach(r=>addQ(r[0], r[1], r.slice(2,6), r[6]));
+
+/* The Twelve Days of Christmas (traditional, public domain) */
+const DAYS=["first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"];
+const NUMS=["A","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"];
+const GIFTS=["partridge in a pear tree","turtle doves","French hens","calling birds","gold rings","geese a-laying","swans a-swimming","maids a-milking","ladies dancing","lords a-leaping","pipers piping","drummers drumming"];
+GIFTS.forEach((g,d)=>{ if(d===4) return;
+  const right=NUMS[d]+' '+g;
+  const wrong = d===0 ? ["A robin in a holly bush","A dove in an olive tree","An owl in an oak tree"] : shuffle(GIFTS.filter((x,i)=>i!==d && i!==0)).slice(0,3).map(x=>NUMS[d]+' '+x);
+  addQ('C', `In “The Twelve Days of Christmas”, what does my true love give on the ${DAYS[d]} day?`, [right].concat(wrong), 'td'+d); });
+
+/* "Merry Christmas" in other languages */
+const LANGS=[["French","Joyeux Noël"],["Spanish","Feliz Navidad"],["German","Frohe Weihnachten"],["Italian","Buon Natale"],["Portuguese","Feliz Natal"],["Dutch","Vrolijk kerstfeest"],["Swedish","God jul"],["Danish","Glædelig jul"],["Finnish","Hyvää joulua"],["Icelandic","Gleðileg jól"],["Polish","Wesołych Świąt"],["Czech","Veselé Vánoce"],["Slovak","Veselé Vianoce"],["Hungarian","Boldog karácsonyt"],["Romanian","Crăciun fericit"],["Greek","Kala Christougenna"],["Russian","S Rozhdestvom"],["Ukrainian","Z Rizdvom Khrystovym"],["Irish","Nollaig Shona"],["Welsh","Nadolig Llawen"],["Scottish Gaelic","Nollaig Chridheil"],["Hawaiian","Mele Kalikimaka"],["Tagalog (Filipino)","Maligayang Pasko"],["Indonesian","Selamat Hari Natal"],["Swahili","Krismasi Njema"],["Japanese","Merii Kurisumasu"],["Korean","Meri Keuriseumaseu"],["Mandarin Chinese","Shèngdàn kuàilè"],["Vietnamese","Chúc mừng Giáng Sinh"],["Catalan","Bon Nadal"],["Basque","Eguberri on"],["Esperanto","Gajan Kristnaskon"],["Croatian","Sretan Božić"],["Lithuanian","Linksmų Kalėdų"],["Latvian","Priecīgus Ziemassvētkus"],["Estonian","Häid jõule"],["Afrikaans","Geseënde Kersfees"],["Māori","Meri Kirihimete"],["Turkish","Mutlu Noeller"],["Arabic","Eid Milad Majid"],["Bulgarian","Vesela Koleda"],["Slovenian","Vesel božič"],["Albanian","Gëzuar Krishtlindjet"],["Maltese","Il-Milied it-Tajjeb"]];
+LANGS.forEach(([lang,ph],i)=>{ const g='lang'+i;
+  addQ('L', `How do you say “Merry Christmas” in ${lang}?`, [ph].concat(others(LANGS.map(x=>x[1]), ph, 3)), g);
+  addQ('L', `“${ph}” means “Merry Christmas” in which language?`, [lang].concat(others(LANGS.map(x=>x[0]), lang, 3)), g); });
+
+/* Gift-bringers: [place, name, one-way only?, ...names that must not be used as wrong answers] */
+const BRINGERS=[["Finland","Joulupukki"],["Sweden","Jultomten"],["Norway","Julenissen",1],["Denmark","Julemanden"],["Germany","the Weihnachtsmann",1,"the Christkind"],["Austria","the Christkind",1,"the Weihnachtsmann"],["the Czech Republic","Ježíšek"],["Slovakia","Ježiško"],["Hungary","Jézuska"],["Poland","Święty Mikołaj",0,"Svyatyi Mykolai (St. Nicholas)"],["Ukraine","Svyatyi Mykolai (St. Nicholas)",0,"Święty Mikołaj"],["Romania","Moș Crăciun"],["Bulgaria","Dyado Koleda"],["Greece","Agios Vasilis (St. Basil)"],["Turkey","Noel Baba"],["Brazil","Papai Noel"],["Portugal","Pai Natal"],["Argentina","Papá Noel",1,"Los Reyes Magos (the Three Kings)"],["Chile","Viejito Pascuero",0,"Papá Noel"],["Colombia","El Niño Dios",0,"Papá Noel"],["Spain","Los Reyes Magos (the Three Kings)",1,"Papá Noel"],["Wales","Siôn Corn"],["Ireland","Daidí na Nollag"],["England","Father Christmas",1],["Hawaii","Kanakaloka"],["Estonia","Jõuluvana"],["Latvia","Ziemassvētku vecītis"],["Lithuania","Kalėdų Senelis"],["Slovenia","Božiček"],["Croatia","Djed Božićnjak"],["Serbia","Deda Mraz"],["Switzerland","Samichlaus",0,"the Christkind","the Weihnachtsmann"],["Italy","Babbo Natale"],["Japan","Santa-san"],["China","Shèngdàn Lǎorén"]];
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+BRINGERS.forEach(([place,name,oneWay,...x],i)=>{ const g='gb'+i;
+  addQ('W', `In ${place}, which gift-bringer do children traditionally wait for?`, [cap(name)].concat(others(BRINGERS.map(b=>cap(b[1])), cap(name), 3, x.map(cap))), g);
+  if(!oneWay) addQ('W', `Children in which place wait for “${cap(name)}” to bring presents?`, [cap(place)].concat(others(BRINGERS.map(b=>cap(b[0])), cap(place), 3)), g); });
+
+/* Movies: release years [title, year, 't' for TV special] */
+const MOVIE_YEARS=[["Home Alone",1990],["Home Alone 2: Lost in New York",1992],["The Polar Express",2004],["A Christmas Story",1983],["National Lampoon’s Christmas Vacation",1989],["It’s a Wonderful Life",1946],["Miracle on 34th Street (the original)",1947],["White Christmas",1954],["Jingle All the Way",1996],["The Nightmare Before Christmas",1993],["Die Hard",1988],["Love Actually",2003],["The Muppet Christmas Carol",1992],["Scrooged",1988],["Gremlins",1984],["How the Grinch Stole Christmas (the live-action film)",2000],["The Grinch (the animated film)",2018],["Arthur Christmas",2011],["Klaus",2019],["The Holiday",2006],["Four Christmases",2008],["Fred Claus",2007],["Christmas with the Kranks",2004],["Rudolph the Red-Nosed Reindeer",1964,'t'],["A Charlie Brown Christmas",1965,'t'],["How the Grinch Stole Christmas!",1966,'t'],["Frosty the Snowman",1969,'t'],["The Snowman",1982,'t'],["The Year Without a Santa Claus",1974,'t'],["Santa Claus Is Comin’ to Town",1970,'t'],["Mickey’s Christmas Carol",1983],["Jack Frost (the snowman movie)",1998],["The Christmas Chronicles",2018],["Noelle",2019],["Last Christmas",2019],["Spirited",2022],["Red One",2024],["A Christmas Carol (Disney, with Jim Carrey)",2009],["The Man Who Invented Christmas",2017],["Scrooge (the Alastair Sim film)",1951],["Miracle on 34th Street (the remake)",1994],["The Santa Clause 2",2002],["Jingle Jangle: A Christmas Journey",2020]];
+MOVIE_YEARS.forEach(([t,y,k])=> addQ('M', k==='t'? `In which year was the TV special “${t}” first shown?` : `In which year was “${t}” released?`, [String(y)].concat(yearsNear(y)), 'F:'+norm(t)));
+
+/* Movies: stars [title, star, ...actors who must not be wrong answers] */
+const STARS=[["Home Alone","Macaulay Culkin"],["Jingle All the Way","Arnold Schwarzenegger"],["How the Grinch Stole Christmas (the live-action film)","Jim Carrey"],["National Lampoon’s Christmas Vacation","Chevy Chase"],["Scrooged","Bill Murray"],["It’s a Wonderful Life","James Stewart"],["Die Hard","Bruce Willis"],["The Polar Express","Tom Hanks"],["Fred Claus","Vince Vaughn"],["The Christmas Chronicles","Kurt Russell"],["Last Christmas","Emilia Clarke"],["Noelle","Anna Kendrick"],["Jack Frost (the snowman movie)","Michael Keaton"],["The Muppet Christmas Carol","Michael Caine"],["Miracle on 34th Street (the remake)","Richard Attenborough"],["Miracle on 34th Street (the original)","Natalie Wood"],["Christmas with the Kranks","Tim Allen"],["Four Christmases","Reese Witherspoon","Vince Vaughn"],["The Holiday","Cameron Diaz"],["Love Actually","Hugh Grant"],["White Christmas","Danny Kaye"],["Holiday Inn","Fred Astaire"],["Spirited","Ryan Reynolds"],["Red One","Dwayne Johnson","J.K. Simmons"],["Scrooge (the Alastair Sim film)","Alastair Sim"],["Klaus","J.K. Simmons"],["Arthur Christmas","James McAvoy"],["The Grinch (the animated film)","Benedict Cumberbatch"],["Jingle Jangle: A Christmas Journey","Forest Whitaker"]];
+STARS.forEach(([t,a,...x])=> addQ('M', `Which actor stars in (or voices the lead in) “${t}”?`, [a].concat(others(STARS.map(s=>s[1]), a, 3, x)), 'F:'+norm(t)));
+
+/* Movies: characters [character, film, group, ...films that must not be wrong answers] */
+const CHARS=[["Cousin Eddie","National Lampoon’s Christmas Vacation","griswold"],["Scut Farkus","A Christmas Story","story"],["Howard Langston","Jingle All the Way","jatw"],["Hans Gruber","Die Hard","diehard"],["Holly McClane","Die Hard","diehard"],["Cindy Lou Who","How the Grinch Stole Christmas","grinchc"],["Yukon Cornelius","Rudolph the Red-Nosed Reindeer","rudolphc"],["Bumble, the Abominable Snow Monster","Rudolph the Red-Nosed Reindeer","rudolphc"],["Professor Hinkle","Frosty the Snowman","frostyc"],["Frank Cross","Scrooged","scroogedc"],["Gizmo","Gremlins","gremlinsc"],["Billy Mack","Love Actually","lovec"],["Linus van Pelt","A Charlie Brown Christmas","peanutsc"],["Sally the rag doll","The Nightmare Before Christmas","nightmarec"],["Lock, Shock and Barrel","The Nightmare Before Christmas","nightmarec"],["Rizzo the Rat","The Muppet Christmas Carol","muppetc"],["Bernard, the head elf","The Santa Clause","santaclausec"],["Jovie","Elf","elfc"],["Papa Elf","Elf","elfc"],["Mr. Potter","It’s a Wonderful Life","iawlc"],["Hero Boy","The Polar Express","polarc"],["Mr. Fezziwig","A Christmas Carol","carolc","The Muppet Christmas Carol","Mickey’s Christmas Carol"],["Scrooge McDuck as Ebenezer Scrooge","Mickey’s Christmas Carol","mickeyc"],["The Burgermeister Meisterburger","Santa Claus Is Comin’ to Town","burgerc"],["The Winter Warlock","Santa Claus Is Comin’ to Town","burgerc"]];
+CHARS.forEach(([ch,film,gk,...x])=> addQ('M', `Which Christmas movie or story features ${ch}?`, [film].concat(others(CHARS.map(c=>c[1]), film, 3, x)), 'C:'+gk));
+
+/* Songs: original hits [title, artist] */
+const HITS=[["Jingle Bell Rock","Bobby Helms"],["Santa Baby","Eartha Kitt"],["Rudolph the Red-Nosed Reindeer","Gene Autry"],["The Christmas Song","Nat King Cole"],["Have Yourself a Merry Little Christmas","Judy Garland"],["A Holly Jolly Christmas","Burl Ives"],["Fairytale of New York","The Pogues"],["Merry Xmas Everybody","Slade"],["Happy Xmas (War Is Over)","John Lennon & Yoko Ono"],["Wonderful Christmastime","Paul McCartney"],["Do They Know It’s Christmas?","Band Aid"],["Driving Home for Christmas","Chris Rea"],["Step into Christmas","Elton John"],["Mistletoe","Justin Bieber"],["Santa Tell Me","Ariana Grande"],["Underneath the Tree","Kelly Clarkson"],["Christmas (Baby Please Come Home)","Darlene Love"],["Little Saint Nick","The Beach Boys"],["Run Rudolph Run","Chuck Berry"],["Mary’s Boy Child – Oh My Lord","Boney M."],["Grandma Got Run Over by a Reindeer","Elmo & Patsy"],["Mele Kalikimaka","Bing Crosby"],["Christmas Wrapping","The Waitresses"],["Stop the Cavalry","Jona Lewie"],["Peace on Earth / Little Drummer Boy","Bing Crosby & David Bowie"],["Let It Snow! Let It Snow! Let It Snow!","Vaughn Monroe"],["It’s the Most Wonderful Time of the Year","Andy Williams"],["Christmas Tree Farm","Taylor Swift"],["Snowman","Sia"],["Merry Christmas (the 2021 duet)","Ed Sheeran & Elton John"],["One More Sleep","Leona Lewis"],["Christmas Lights","Coldplay"],["Thank God It’s Christmas","Queen"],["2000 Miles","The Pretenders"],["I Wish It Could Be Christmas Everyday","Wizzard"],["Lonely This Christmas","Mud"],["Merry Christmas Everyone","Shakin’ Stevens"],["I Saw Mommy Kissing Santa Claus","Jimmy Boyd"],["All I Want for Christmas Is My Two Front Teeth","Spike Jones"],["The Chipmunk Song (Christmas Don’t Be Late)","Alvin and the Chipmunks"],["Hard Candy Christmas","Dolly Parton"],["Pretty Paper","Roy Orbison"],["Cozy Little Christmas","Katy Perry"],["My Only Wish (This Year)","Britney Spears"],["8 Days of Christmas","Destiny’s Child"],["Please Come Home for Christmas","Charles Brown"],["Here Comes Santa Claus","Gene Autry"]];
+HITS.forEach(([s,a])=> addQ('C', `Who had the original hit with “${s}”?`, [a].concat(others(HITS.map(h=>h[1]), a, 3)), 'S:'+norm(s)));
+
+/* Songs: years [title, year, optional custom question] */
+const SONG_YEARS=[["Jingle Bells",1857,"In which year was “Jingle Bells” first published?"],["Silent Night",1818,"In which year was “Silent Night” first performed?"],["Messiah",1742,"In which year was Handel’s “Messiah” first performed?"],["The Nutcracker",1892,"In which year did the ballet “The Nutcracker” premiere?"],["Rudolph the Red-Nosed Reindeer",1949,"In which year did the song “Rudolph the Red-Nosed Reindeer” become a hit?"],["Frosty the Snowman",1950,"In which year did the song “Frosty the Snowman” come out?"],["Jingle Bell Rock",1957],["Santa Baby",1953],["Have Yourself a Merry Little Christmas",1944],["Let It Snow! Let It Snow! Let It Snow!",1945],["Feliz Navidad",1970],["Merry Xmas Everybody",1973],["Happy Xmas (War Is Over)",1971],["Wonderful Christmastime",1979],["Do They Know It’s Christmas?",1984],["Fairytale of New York",1987],["Santa Tell Me",2014],["Mistletoe",2011],["Christmas Tree Farm",2019],["Little Saint Nick",1963],["Run Rudolph Run",1958],["Grandma Got Run Over by a Reindeer",1979],["Mary’s Boy Child – Oh My Lord",1978],["Driving Home for Christmas",1986],["Winter Wonderland",1934],["Santa Claus Is Comin’ to Town",1934],["Here Comes Santa Claus",1947],["It’s the Most Wonderful Time of the Year",1963],["A Holly Jolly Christmas",1964],["The Christmas Song",1945,"In which year was “The Christmas Song” written?"]];
+SONG_YEARS.forEach(([s,y,q])=> addQ('C', q || `In which year did “${s}” first come out?`, [String(y)].concat(yearsNear(y)), 'S:'+norm(s)));
+
+/* Writers and composers: [category, title, answer, question with % for the title, optional group] */
+const CREATORS=[
+ ["C","White Christmas","Irving Berlin","Who wrote %?"],["C","Silent Night","Franz Xaver Gruber","Who composed the music for %?"],["C","Silent Night","Joseph Mohr","Who wrote the words to %?"],["C","Jingle Bells","James Lord Pierpont","Who wrote %?"],["C","Rudolph the Red-Nosed Reindeer","Johnny Marks","Who wrote the song %?"],["C","The Christmas Song","Mel Tormé","Who co-wrote % with Bob Wells?"],["C","Sleigh Ride","Leroy Anderson","Who composed the orchestral piece %?"],["C","It’s Beginning to Look a Lot Like Christmas","Meredith Willson","Who wrote %?"],["C","Christmas Oratorio","Johann Sebastian Bach","Who composed the %?"],["C","Shchedryk","Mykola Leontovych","Who composed %, the tune of “Carol of the Bells”?"],["C","O Holy Night","Adolphe Adam","Who composed %?"],["C","Hark! The Herald Angels Sing","Felix Mendelssohn","Whose music is used for %?"],["C","Hark! The Herald Angels Sing","Charles Wesley","Who wrote the words to %?"],["C","Joy to the World","Isaac Watts","Who wrote the words to %?"],["C","O Little Town of Bethlehem","Phillips Brooks","Who wrote the words to %?"],["C","We Three Kings","John Henry Hopkins Jr.","Who wrote %?"],["C","The Four Seasons","Antonio Vivaldi","Who composed %, which includes “Winter”?"],["C","Troika","Sergei Prokofiev","Who composed the sleigh-ride music %?"],["C","In the Bleak Midwinter","Gustav Holst","Who composed the best-known tune for %?"],["C","In the Bleak Midwinter","Christina Rossetti","Who wrote the poem %?"],
+ ["M","How the Grinch Stole Christmas!","Dr. Seuss","Who wrote %?","grinch-heart"],["M","The Polar Express","Chris Van Allsburg","Who wrote and illustrated the book %?"],["M","The Snowman","Raymond Briggs","Who created the picture book %?"],["M","Little Women","Louisa May Alcott","Who wrote %, which opens at Christmas?"],["M","The Gift of the Magi","O. Henry","Who wrote %?"],["M","The Nutcracker and the Mouse King","E. T. A. Hoffmann","Who wrote %?"],["M","The Little Match Girl","Hans Christian Andersen","Who wrote %?"],["M","The Lion, the Witch and the Wardrobe","C. S. Lewis","Who wrote %, where it’s always winter but never Christmas?"],["M","Skipping Christmas","John Grisham","Who wrote %, the book behind “Christmas with the Kranks”?"],["M","A Child’s Christmas in Wales","Dylan Thomas","Who wrote %?"],["M","The Night Before Christmas (a story set in Ukraine)","Nikolai Gogol","Who wrote the short story %?"],["M","Hercule Poirot’s Christmas","Agatha Christie","Who wrote the mystery %?"],["M","Twelfth Night","William Shakespeare","Who wrote the play %?"],["M","The Christmas Pig","J.K. Rowling","Who wrote %?"],["M","A Visit from St. Nicholas","Clement Clarke Moore","Who is traditionally credited with the poem %?"],["M","Yes, Virginia, there is a Santa Claus","Francis Pharcellus Church","Who wrote the 1897 newspaper editorial %?"],["M","Rudolph the Red-Nosed Reindeer (the story)","Robert L. May","Who first created % for the Montgomery Ward store?"]];
+CREATORS.forEach(([c,title,ans,q,g])=> addQ(c, q.replace('%','“'+title+'”'), [ans].concat(others(CREATORS.filter(z=>z[0]===c).map(z=>z[2]), ans, 3)), g || ((c==='C'?'S:':'B:')+norm(title))));
+
+/* Special days: [question, date, optional group] */
+const FEASTS=[["On which date is St. Nicholas Day?","December 6"],["On which night does Krampus traditionally roam in Austria?","December 5","krampus"],["On which date is Holy Innocents’ Day?","December 28"],["Which night is Twelfth Night?","January 5"],["On which date do many Orthodox churches celebrate Christmas?","January 7"],["On which date is Candlemas?","February 2"],["On which date do Las Posadas begin?","December 16"],["On which date is Guatemala’s “Burning of the Devil”?","December 7","guatemala-devil"],["On which date is Hogmanay, Scotland’s New Year’s Eve?","December 31"],["On which date is St. Andrew’s Day, Scotland’s national day?","November 30"],["The winter solstice in the Northern Hemisphere usually falls on which date?","December 21","solstice"],["On which date is the Feast of Our Lady of Guadalupe, celebrated in Mexico?","December 12"],["On which date is the Feast of the Immaculate Conception, when many Italians put up their trees?","December 8"],["On which date do Greeks celebrate St. Basil’s Day with gifts?","January 1"],["On which date did the Roman festival of Saturnalia begin?","December 17"],["On which date does Kwanzaa begin?","December 26"]];
+FEASTS.forEach(([q,d,g],i)=> addQ('T', q, [d].concat(others(FEASTS.map(f=>f[1]), d, 3)), g || ('fe'+i)));
+
+/* Holiday foods: [dish, country, ...countries that must not be wrong answers] */
+const DISHES=[["Lebkuchen (spiced honey cookies)","Germany","Austria"],["Turrón (almond nougat)","Spain"],["Melomakarona (honey cookies)","Greece"],["Kourabiedes (snowy butter cookies)","Greece"],["Christopsomo (“Christ’s bread”)","Greece"],["Lussekatter (saffron buns for St. Lucia)","Sweden","Norway","Finland"],["Risalamande (rice pudding with a hidden almond)","Denmark","Norway"],["Bibingka (rice cake)","Philippines"],["Queso de bola (a big red-waxed cheese ball)","Philippines"],["Coquito (coconut eggnog)","Puerto Rico"],["Hallacas (filled corn dough in banana leaves)","Venezuela","Colombia"],["Tourtière (meat pie)","Canada"],["Kutia (wheat berries with poppy seeds and honey)","Ukraine","Poland"],["Barszcz with uszka (beet soup with tiny dumplings)","Poland","Ukraine"],["Bacalhau (salt cod) on Christmas Eve","Portugal","Spain","Italy","Brazil"],["Rosca de Reyes (Kings’ cake ring)","Mexico","Spain"],["Ponche navideño (warm fruit punch)","Mexico"],["Black cake (rum-soaked fruit cake)","Jamaica"],["Sorrel (spiced hibiscus drink)","Jamaica"],["Krumkake (thin rolled waffle cookies)","Norway","Sweden","Denmark"],["Lutefisk (fish soaked in lye)","Norway","Sweden","Finland"],["Laufabrauð (“leaf bread”)","Iceland"],["Hangikjöt (smoked lamb)","Iceland"],["Linzer torte","Austria","Germany"],["Vanillekipferl (vanilla crescent cookies)","Austria","Germany","Czech Republic","Hungary"],["Pandoro (star-shaped sweet bread)","Italy"],["Panforte (dense fruit-and-nut cake)","Italy"],["Galette des Rois (Kings’ cake)","France","Belgium"],["Rabanada (Christmas French toast)","Brazil","Portugal"],["Panetón with hot chocolate","Peru","Italy"],["Vánočka (braided Christmas bread)","Czech Republic","Slovakia"],["Bejgli (poppy-seed or walnut roll)","Hungary","Austria","Poland"],["Szaloncukor (candies hung on the tree)","Hungary"],["Cozonac (sweet bread)","Romania","Bulgaria"],["Sarmale (cabbage rolls)","Romania","Hungary","Poland","Ukraine"],["Shortbread at Hogmanay","Scotland"],["Joulutorttu (star-shaped jam pastries)","Finland"],["Pepparkakor (thin ginger snaps)","Sweden","Norway","Denmark","Finland"],["Kerststol (Christmas fruit bread)","Netherlands","Belgium","Germany"],["Oliebollen (New Year’s doughnut balls)","Netherlands","Belgium"],["Strawberry shortcake “Christmas cake”","Japan"],["Olivier salad at New Year","Russia","Ukraine"],["Opłatek (a wafer shared before dinner)","Poland","Slovakia"],["Natilla and buñuelos","Colombia"],["Pan de Pascua (Christmas fruit cake)","Chile"],["Cola de mono (coffee-milk Christmas drink)","Chile"],["Pierogi on Christmas Eve","Poland","Ukraine","Slovakia"],["Speculoos (spiced biscuits)","Belgium","Netherlands"]];
+DISHES.forEach(([d,c,...x],i)=> addQ('F', `Which country is famous for this holiday treat: ${d}?`, [c].concat(others(DISHES.map(z=>z[1]), c, 3, x)), 'di'+i));
+
+/* Pick the real reindeer */
+const REAL_DEER=["Dasher","Dancer","Prancer","Vixen","Comet","Cupid","Donner","Blitzen","Rudolph"];
+const FAKE_DEER=["Sparkle","Twinkle","Jingles","Snowball","Frosty","Tinsel","Sprinkles","Glitter","Nutmeg","Pinecone","Snowflake","Gumdrop","Buttons","Marshmallow","Pudding","Cocoa"];
+REAL_DEER.forEach((r,i)=> addQ('S', 'Which of these is one of Santa’s reindeer?', [r].concat(shuffle(FAKE_DEER.slice()).slice(0,3)), 'rd'+Math.floor(i/3)));
+
+/* ---------- helpers for building games ---------- */
+function prep(q){ const idx=[0,1,2,3];
+  if(q.o.every(x=>/^[0-9]/.test(x))) idx.sort((x,y)=>parseFloat(q.o[x])-parseFloat(q.o[y])); else shuffle(idx);
+  return {c:q.c, t:q.t, o:idx.map(i=>q.o[i]), a:idx.indexOf(0)}; }
+function pool(cat){ return QUESTIONS.filter(q=>cat==='all'||q.c===cat); }
+/* Random questions, at most one per group until the groups run out */
+function pickQuestions(cat, n){ const all=shuffle(pool(cat).slice()), used=new Set(), out=[], rest=[];
+  for(const q of all){ if(used.has(q.g)) rest.push(q); else { used.add(q.g); out.push(q); } }
+  return out.concat(rest).slice(0, n); }
+const SOLO_COUNTS=[5,10,15,20,25,30,50,75,100];
+const HOST_COUNTS=[5,10,15,20,25,30,40,50,75,100,150,200,250,300,400,500];
+function fillCats(sel){ sel.innerHTML=''; const all=el('option','',`🎁 Mixed: all categories (${QUESTIONS.length})`); all.value='all'; sel.appendChild(all);
+  for(const k in CATS){ const o=el('option','',`${CATS[k]} (${pool(k).length})`); o.value=k; sel.appendChild(o); } }
+/* number box for "how many questions": any whole number from 1 to max */
+function setCount(inp, max, val){ inp.type='number'; inp.min='1'; inp.max=String(max); inp.step='1'; inp.inputMode='numeric';
+  const v=Math.round(+val); inp.value=String(Math.min(max, Math.max(1, isFinite(v)&&v>0? v : Math.min(10,max)))); return +inp.value; }
+function fillCounts(sel, max, pick, list){ sel.innerHTML=''; const top=list[list.length-1]; const opts=list.filter(n=>n<max).concat([max]);
+  for(const n of opts){ const o=el('option','', (n===max && max<top)? `${n} (all)` : String(n)); o.value=String(n); sel.appendChild(o); }
+  const v=opts.filter(n=>n<=pick).pop()||opts[0]; sel.value=String(v); }
+
+/* ================= MUSIC ENGINE =================
+   Background music is synthesized live with Web Audio (no audio files), from public-domain melodies,
+   arranged in layers: melody + doubling, harmony, chords, strings/choir bed, arpeggios, bass + sub-bass,
+   percussion, stereo placement and hall reverb.
+   Notes are written as NAME+OCTAVE:BEATS, e.g. "E5:1". R is a rest. */
+const MUSIC = (()=>{
+  const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const nm = s => { const m=/^([A-G])(#|b)?(-?[0-9])$/.exec(s); if(!m) throw new Error('bad note '+s); return 12*(+m[3]+1)+SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0); };
+  const seq = str => str.trim().split(/\s+/).map(tok=>{ const i=tok.lastIndexOf(':'); const n=tok.slice(0,i); return [n==='R'?null:nm(n), parseFloat(tok.slice(i+1))]; });
+  const chordOf = name => { const m=/^([A-G])(#|b)?(m)?(7)?$/.exec(name); if(!m) throw new Error('bad chord '+name); const r=(SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12; const t=[0,m[3]?3:4,7]; if(m[4]) t.push(10); return {r,t}; };
+  const hz = m => 440*Math.pow(2,(m-69)/12);
+  const rep = (s,n) => Array(n).fill(s).join(' ');
+
+  const GKW='G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2';
+  const JB='E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5';
+  const DECK='G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2';
+  const MK='A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:1 D#4:.5 B3:.5 D#4:1 D4:.5 Bb3:.5 D4:1 A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2 E4:.5 F#4:.5 G4:.5 A4:.5 B4:.5 G4:.5 B4:1 A#4:.5 F#4:.5 A#4:1 A4:.5 F4:.5 A4:1 E4:.5 F#4:.5 G4:.5 A4:.5 B4:.5 G4:.5 B4:.5 E5:.5 D5:.5 B4:.5 G4:.5 B4:.5 D5:2';
+  const FILL = b => [[b,'t',.8],[b+.25,'t',.7],[b+.5,'t2',.9],[b+.75,'t2',.8]];
+
+  /* Each track: tempo, meter, melody voices (with doublings), harmony part, chords, bass, comping, beds, arpeggio, drums, one-off hits, reverb amount */
+  const TRACKS = {
+    regular:{bpm:112, bar:4, vol:.8, rev:.3,
+      v:[{i:'brass', n:`${GKW} ${GKW} D5:1 C5:1 B4:1 A4:1 B4:1 A4:1 G4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 D4:1 D4:1 E4:1 F#4:1 G4:1 G4:1 A4:2 D5:1 C5:1 B4:1 A4:1 G4:2 C5:2 G4:4`, dbl:[{i:'glock',tr:12,v:.6}]}],
+      harm:{src:0, i:'flute', tr:12, v:.5},
+      ch:'G:4 G:4 C:2 D:2 G:4 G:4 G:4 C:2 D:2 G:4 G:2 D:2 G:4 C:2 D:2 G:4 D:4 G:2 D:2 G:2 D:2 G:2 C:2 G:4',
+      bass:'oompah', bi:'pluck', sub:.8, pad:'stabs', pi:'piano', bed:[{i:'strings',v:.85}],
+      dr:{k:'x...x...', s:'..o...o.', sh:'oooooooo', j:'x.x.x.x.'}, hits:[[0,'cr',.8],[32,'cr',.6]]},
+    happy:{bpm:150, bar:4, vol:.78, rev:.24,
+      v:[{i:'lead', n:`${JB} E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 ${JB} G5:1 G5:1 F5:1 D5:1 C5:4`, dbl:[{i:'glock',tr:12,v:.5}]}],
+      harm:{src:0, i:'brass', tr:0, v:.55},
+      ch:'C:4 C:4 C:4 C:4 F:4 C:4 D7:4 G7:4 C:4 C:4 C:4 C:4 F:4 C:4 G7:4 C:4',
+      bass:'oompah', bi:'pluck', sub:.8, pad:'stabs', pi:'piano', bed:[{i:'strings',v:.6}],
+      dr:{k:'x...x...', s:'..x...x.', h:'xoxoxoxo', j:'xxxxxxxx', tb:'..o...o.'}, hits:[[0,'cr',1],[32,'cr',.7]].concat(FILL(31),FILL(63))},
+    cheerful:{bpm:160, bar:3, vol:.82, rev:.3,
+      v:[{i:'bell', n:'C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2 G4:1', dbl:[{i:'flute',tr:0,v:.6}]}],
+      harm:{src:0, i:'strings', tr:0, v:.6},
+      ch:'C:3 F:3 D7:3 G:3 E7:3 Am:2 G:1 F:1 G7:2 C:3',
+      bass:'waltz', bi:'pluck', sub:.7, pad:'waltz', pi:'piano', bed:[{i:'choir',v:.55}],
+      dr:{k:'x.....', h:'..o.o.', j:'xoxoxo', tb:'..x.x.'}, hits:[[0,'cr',.8]]},
+    exciting:{bpm:168, bar:4, vol:.6, rev:.18,
+      v:[{i:'lead', n:`${DECK} ${DECK} D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2 G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2`, dbl:[{i:'glock',tr:12,v:.4}]}],
+      harm:{src:0, i:'brass', tr:0, v:.6},
+      ch:'C:4 C:4 G:4 C:4 C:4 C:4 G:4 C:4 G:4 C:4 D:4 G:4 C:4 C:4 F:4 G:2 C:2',
+      bass:'eighths', bi:'pluck', sub:.8, gtr:.75, bed:[{i:'strings',v:.5}],
+      dr:{k:'x..xx...', s:'..x...x.', h:'xxxxxxxx', tb:'.x.x.x.x', j:'x.x.x.x.'}, hits:[[0,'cr',1],[32,'cr',.9]].concat(FILL(31),FILL(63))},
+    dramatic:{bpm:168, bar:3, vol:.85, rev:.36,
+      v:[{i:'bell', n:rep('Bb4:1 A4:.5 Bb4:.5 G4:1',16), dbl:[{i:'pizz',tr:-12,v:.85}]},
+         {i:'strings', n:`R:12 D5:3 C5:3 Bb4:3 A4:3 ${rep('D5:1 C5:.5 D5:.5 Bb4:1',4)} G5:3 F5:3 Eb5:3 D5:3`, dbl:[{i:'choir',tr:0,v:.75}]}],
+      harm:{src:1, i:'brass', tr:0, v:.55},
+      ch:rep('Gm:3 F:3 Eb:3 D:3',4),
+      bass:'long', bi:'bowed', sub:.9, pad:'sustain', pi:'strings',
+      dr:{b:'x.....', rim:'..o.o.'}, hits:[[0,'cr',.9],[36,'cr',1],[33,'t2',.8],[34,'t2',.8],[35,'t',.9],[35.5,'t',.9]]},
+    intense:{bpm:116, bar:4, vol:.85, rev:.22, accel:1.1, amax:2.1,
+      v:[{i:'reed', n:MK, dbl:[{i:'pizz',tr:12,v:.6},{i:'brass',tr:0,v:.35}]}],
+      ch:'Am:4 B7:4 Am:4 Am:4 Em:4 F#7:4 Em:4 Em:4',
+      bass:'root4', bi:'pluck', sub:.8, bed:[{i:'strings',v:.45}],
+      dr:{k:'x.x.x.x.', h:'.o.o.o.o', rim:'..o...o.'}, hits:[[0,'cr',.7],[12,'b',.8],[28,'b',.9]].concat(FILL(30),FILL(31))},
+    slow:{bpm:72, bar:3, vol:.9, rev:.45,
+      v:[{i:'flute', n:'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3 R:3', dbl:[{i:'choir',tr:0,v:.6}]}],
+      harm:{src:0, i:'strings', tr:0, v:.5},
+      ch:'C:3 C:3 C:3 C:3 G:3 G:3 C:3 C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3 C:3 G:3 G7:3 C:3 C:3 C:3 G7:3 C:3 C:3',
+      bass:'long', bi:'organb', sub:.7, bed:[{i:'organ',v:.55}], arp:{i:'harp', rate:.5, base:60, v:.7}},
+    calming:{bpm:92, bar:3, vol:.9, rev:.45,
+      v:[{i:'mbox', tr:12, n:'C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 R:2 A4:1', dbl:[{i:'flute',tr:0,v:.5}]}],
+      harm:{src:0, i:'strings', tr:0, v:.4},
+      ch:'Am:3 C:3 G:3 Em:3 Am:3 Am:3 E:3 E:2 Am:1 Am:3 C:3 G:3 Em:3 Am:3 E:3 Am:3 Am:3',
+      bass:'long', bi:'pad', sub:.6, bed:[{i:'pad',v:.8},{i:'choir',v:.35}], arp:{i:'harp', rate:.5, base:57, v:.6}},
+  };
+  const STYLES = {regular:'🎄 Regular (Good King Wenceslas)', happy:'😄 Happy (Jingle Bells)', cheerful:'🎁 Cheerful (We Wish You a Merry Christmas)', exciting:'⚡ Exciting (Deck the Halls, rock)', dramatic:'🎻 Dramatic (Carol of the Bells)', intense:'😱 Intense (Hall of the Mountain King)', slow:'🐌 Slow (Silent Night)', calming:'🧘 Calming (Greensleeves)', off:'🔇 No music'};
+  const PAN = {lead:0, brass:-.25, flute:.25, glock:.35, bell:.15, piano:-.35, strings:0, choir:0, harp:.3, pizz:-.25, reed:-.1, gtr:-.3, mbox:.15, pad:0, organ:0, organb:0, pluck:0, sub:0, bowed:0,
+               'd:h':.25, 'd:sh':-.3, 'd:tb':.35, 'd:j':-.25, 'd:cr':.15, 'd:t':-.2, 'd:t2':.2, 'd:rim':.1};
+
+  function compile(key){ const T=TRACKS[key], bar=T.bar, ev={};
+    const add=(beat,e)=>{ const s=Math.round(beat*4); (ev[s]=ev[s]||[]).push(e); };
+    const chords=[]; let pos=0;
+    for(const tok of T.ch.trim().split(/\s+/)){ const p=tok.split(':'), len=+p[1], c=chordOf(p[0]); chords.push({pos,len,r:c.r,t:c.t}); pos+=len; }
+    const total=pos;
+    const chordAt = b => chords.find(c=> b>=c.pos-1e-9 && b<c.pos+c.len-1e-9) || chords[chords.length-1];
+    let layers=0, vbeats=[];
+    T.v.forEach((v,vi)=>{ let b=0;
+      for(const [m,d] of seq(v.n)){ if(m!=null){
+          add(b,{i:v.i, m:m+(v.tr||0), d, v:v.vel||1});
+          (v.dbl||[]).forEach(x=>add(b,{i:x.i, m:m+(x.tr||0), d, v:x.v||.6}));
+          if(T.harm && T.harm.src===vi){ const c=chordAt(b); let h=m-3; while(h>m-15 && !c.t.includes(((h-c.r)%12+12)%12)) h--; if(h>m-15) add(b,{i:T.harm.i, m:h+(T.harm.tr||0), d, v:T.harm.v||.5}); } }
+        b+=d; }
+      vbeats.push(b); });
+    for(const c of chords){ const {r,t}=c, root=36+r, fifth=root+7, tones=t.map(x=>60+((r+x)%12)).sort((a,b)=>a-b);
+      for(let k=0;k<c.len;k++){ const ab=c.pos+k, ib=ab%bar;
+        if(T.bass==='oompah'){ if(ib===0) add(ab,{i:T.bi,m:root,d:.9}); else if(bar===4 && ib===2) add(ab,{i:T.bi,m:fifth,d:.9}); }
+        else if(T.bass==='waltz'){ if(ib===0) add(ab,{i:T.bi,m:root,d:.9}); }
+        else if(T.bass==='root4'){ add(ab,{i:T.bi,m:root,d:.45}); }
+        else if(T.bass==='eighths'){ add(ab,{i:T.bi,m:root,d:.4}); add(ab+.5,{i:T.bi,m:root,d:.4}); }
+        if(T.pad==='stabs'){ if(bar===4 && (ib===1||ib===3)) tones.forEach(m=>add(ab,{i:T.pi,m,d:.5,v:.75})); }
+        else if(T.pad==='waltz'){ if(ib===1||ib===2) tones.forEach(m=>add(ab,{i:T.pi,m,d:.5,v:.65})); }
+        if(T.gtr){ const g=40+((r-4+12)%12); [0,.5].forEach(h=>[g,g+7].forEach(m=>add(ab+h,{i:'gtr',m,d:.35,v:T.gtr}))); }
+      }
+      if(T.bass==='long') add(c.pos,{i:T.bi,m:root,d:c.len});
+      if(T.sub) add(c.pos,{i:'sub',m:root,d:c.len*.98,v:T.sub});
+      if(T.pad==='sustain') tones.forEach(m=>add(c.pos,{i:T.pi,m,d:c.len,v:.75}));
+      (T.bed||[]).forEach(bd=>[48+r].concat(tones).forEach(m=>add(c.pos,{i:bd.i,m,d:c.len,v:bd.v||.7})));
+      if(T.arp){ const at=t.map(x=>T.arp.base+((r+x)%12)).sort((a,b)=>a-b); at.push(at[0]+12);
+        for(let b=0;b<c.len-1e-9;b+=T.arp.rate){ const ab=c.pos+b, idx=Math.round(ab/T.arp.rate)%at.length; add(ab,{i:T.arp.i,m:at[idx],d:T.arp.rate*2,v:T.arp.v||.6}); } }
+    }
+    if(T.dr) for(let b=0;b<total;b+=bar) for(const k in T.dr){ const pat=T.dr[k], st=bar/pat.length; for(let j=0;j<pat.length;j++){ const ch=pat[j]; if(ch==='x'||ch==='o') add(b+j*st,{dk:k,v:ch==='x'?1:.55}); } }
+    (T.hits||[]).forEach(([b,k,v])=>add(b,{dk:k,v:v||1}));
+    return {bpm:T.bpm, steps:Math.round(total*4), chordBeats:total, voiceBeats:vbeats, ev, accel:T.accel||0, amax:T.amax||1, vol:T.vol||.85, rev:T.rev||.3};
+  }
+
+  /* ---- sound ---- */
+  let ctx=null, master=null, noise=null, rev=null, curve=null;
+  function buildMaster(){
+    master=ctx.createGain(); master.gain.value=muted?0:1;
+    const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.knee.value=12; comp.ratio.value=3; comp.attack.value=.01; comp.release.value=.25;
+    master.connect(comp); comp.connect(ctx.destination);
+    const rate=ctx.sampleRate, len=Math.floor(rate*.9);
+    noise=ctx.createBuffer(1,len,rate); const d=noise.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    /* hall reverb: a generated impulse response (decaying stereo noise) */
+    const irLen=Math.floor(rate*1.7), ir=ctx.createBuffer(2,irLen,rate);
+    for(let c=0;c<2;c++){ const x=ir.getChannelData(c); for(let i=0;i<irLen;i++){ const tt=i/irLen; x[i]=(Math.random()*2-1)*Math.pow(1-tt,2.6)*(i<rate*.012? i/(rate*.012) : 1); } }
+    rev=ctx.createConvolver(); rev.buffer=ir; const ret=ctx.createGain(); ret.gain.value=.9; rev.connect(ret); ret.connect(master);
+    if(!curve){ curve=new Float32Array(1024); for(let i=0;i<1024;i++){ const x=i/512-1; curve[i]=(1+30)*x/(1+30*Math.abs(x)); } }
+  }
+  function ensure(){ ctx=audio(); if(!ctx) return false; if(!master) buildMaster(); return true; }
+  let bus=null, send=null, fx=null;
+  function out(key){ let p=fx.pans[key]; if(p) return p;
+    if(ctx.createStereoPanner){ p=ctx.createStereoPanner(); p.pan.value=PAN[key]||0; } else p=ctx.createGain();
+    p.connect(bus); fx.pans[key]=p; return p; }
+  function gtrIn(){ if(fx.gtr) return fx.gtr; const ws=ctx.createWaveShaper(); ws.curve=curve; ws.oversample='2x'; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1900; const g=ctx.createGain(); g.gain.value=.5; ws.connect(lp); lp.connect(g); g.connect(out('gtr')); fx.gtr=ws; return ws; }
+  function env(g,t,a,hold,peak,rel){ const h=Math.max(a,hold); g.setValueAtTime(0.0001,t); g.linearRampToValueAtTime(peak,t+a); g.setValueAtTime(peak,t+h); g.exponentialRampToValueAtTime(0.0001,t+h+rel); }
+  function gn(dest){ const g=ctx.createGain(); g.gain.value=0; g.connect(dest); return g; }
+  function osc(type,f,t,stop,dest,det){ const o=ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); if(det) o.detune.setValueAtTime(det,t); o.connect(dest); o.start(t); o.stop(stop); }
+  function filt(type,f,dest,q){ const b=ctx.createBiquadFilter(); b.type=type; b.frequency.value=f; if(q) b.Q.value=q; b.connect(dest); return b; }
+  function voice(inst,m,t,d,V){ const f=hz(m), o=out(inst); let g, g2;
+    switch(inst){
+      case 'lead': g=gn(o); { const lp=filt('lowpass',2400,g,.7); osc('square',f,t,t+d+.2,lp,-6); osc('sawtooth',f,t,t+d+.2,lp,6); } env(g.gain,t,.008,d*.85,.03*V,.08); break;
+      case 'brass': { g=gn(o); const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=1; lp.frequency.setValueAtTime(500,t); lp.frequency.linearRampToValueAtTime(2300,t+.06); lp.frequency.linearRampToValueAtTime(1400,t+.3); lp.connect(g);
+        osc('sawtooth',f,t,t+d+.3,lp,-5); osc('sawtooth',f,t,t+d+.3,lp,5); env(g.gain,t,.035,d*.9,.026*V,.12); break; }
+      case 'flute': g=gn(o); osc('sine',f,t,t+d+.35,g); g2=gn(o); osc('triangle',f*2,t,t+d+.35,g2); env(g.gain,t,.06,d*.92,.055*V,.18); env(g2.gain,t,.06,d*.92,.007*V,.18); break;
+      case 'glock': g=gn(o); osc('sine',f,t,t+1.1,g); env(g.gain,t,.002,.01,.045*V,.8); g2=gn(o); osc('sine',f*2.76,t,t+.5,g2); env(g2.gain,t,.002,.005,.015*V,.3); break;
+      case 'bell': g=gn(o); osc('sine',f,t,t+1.5,g); env(g.gain,t,.004,.02,.07*V,1.1); g2=gn(o); osc('sine',f*2,t,t+.8,g2); env(g2.gain,t,.004,.01,.02*V,.5); break;
+      case 'piano': g=gn(o); osc('triangle',f,t,t+1.4,g); osc('sine',f*2,t,t+1.4,g); env(g.gain,t,.004,.02,.03*V,Math.max(.4,Math.min(1.1,d))); break;
+      case 'harp': g=gn(o); osc('triangle',f,t,t+1.9,g); env(g.gain,t,.003,.01,.05*V,1.5); g2=gn(o); osc('sine',f*2,t,t+.9,g2); env(g2.gain,t,.003,.01,.012*V,.6); break;
+      case 'pizz': g=gn(o); osc('triangle',f,t,t+.45,filt('lowpass',1800,g)); env(g.gain,t,.003,.01,.075*V,.22); break;
+      case 'mbox': g=gn(o); osc('sine',f,t,t+1.3,g); env(g.gain,t,.003,.01,.065*V,.95); g2=gn(o); osc('sine',f*4,t,t+.5,g2); env(g2.gain,t,.002,.005,.013*V,.25); break;
+      case 'pluck': g=gn(o); osc('triangle',f,t,t+Math.min(d,.7)+.3,g); env(g.gain,t,.005,.02,.13*V,Math.min(d,.6)); break;
+      case 'sub': g=gn(o); osc('sine',f,t,t+d+.2,g); env(g.gain,t,.02,d*.9,.09*V,.12); break;
+      case 'bowed': g=gn(o); osc('sawtooth',f,t,t+d+.5,filt('lowpass',420,g)); env(g.gain,t,.08,d*.95,.07*V,.3); break;
+      case 'strings': { g=gn(o); const lp=filt('lowpass',1900,g); osc('sawtooth',f,t,t+d+.6,lp,-8); osc('sawtooth',f,t,t+d+.6,lp,8); env(g.gain,t,.14,d*.95,.018*V,.4); break; }
+      case 'choir': { g=gn(o); const mix=ctx.createGain(); mix.connect(filt('bandpass',720,g,2.5)); mix.connect(filt('bandpass',1150,g,3)); osc('sawtooth',f,t,t+d+.7,mix,-9); osc('sawtooth',f,t,t+d+.7,mix,9); env(g.gain,t,.25,d*.95,.08*V,.45); break; }
+      case 'organ': g=gn(o); osc('sine',f,t,t+d+.4,g); osc('sine',f*2,t,t+d+.4,g); osc('sine',f*3,t,t+d+.4,g); env(g.gain,t,.05,d*.95,.022*V,.25); break;
+      case 'organb': g=gn(o); osc('sine',f,t,t+d+.4,g); osc('sine',f*2,t,t+d+.4,g); env(g.gain,t,.08,d*.95,.045*V,.3); break;
+      case 'pad': { g=gn(o); const lp=filt('lowpass',1100,g); osc('triangle',f,t,t+d+.7,lp); osc('sine',f*2,t,t+d+.7,lp); env(g.gain,t,.25,d*.95,.02*V,.5); break; }
+      case 'reed': g=gn(o); osc('sawtooth',f,t,t+d+.2,filt('lowpass',1000,g,1.5)); env(g.gain,t,.01,d*.55,.05*V,.06); break;
+      case 'gtr': g=gn(gtrIn()); osc('sawtooth',f,t,t+d+.1,g); env(g.gain,t,.004,d*.5,.09*V,.08); break;
+    } }
+  function noiseHit(dest,t,type,f,q,peak,rel){ const s=ctx.createBufferSource(); s.buffer=noise; const g=gn(dest); s.connect(filt(type,f,g,q)); s.start(t, Math.random()*.3); s.stop(t+rel+.05); env(g.gain,t,.002,.003,peak,rel); }
+  function drum(k,t,V){ const o=out('d:'+k);
+    if(k==='k'){ const g=gn(o), x=ctx.createOscillator(); x.type='sine'; x.frequency.setValueAtTime(140,t); x.frequency.exponentialRampToValueAtTime(45,t+.12); x.connect(g); x.start(t); x.stop(t+.3); env(g.gain,t,.003,.01,.36*V,.22); }
+    else if(k==='s'){ noiseHit(o,t,'highpass',1400,0,.15*V,.14); const g=gn(o); osc('triangle',190,t,t+.12,g); env(g.gain,t,.002,.01,.07*V,.08); }
+    else if(k==='h'){ noiseHit(o,t,'highpass',7000,0,.05*V,.04); }
+    else if(k==='sh'){ noiseHit(o,t,'bandpass',6000,1,.04*V,.05); }
+    else if(k==='tb'){ noiseHit(o,t,'highpass',8000,0,.06*V,.12); noiseHit(o,t+.02,'highpass',9500,0,.04*V,.1); }
+    else if(k==='j'){ noiseHit(o,t,'bandpass',7800,2,.12*V,.08); noiseHit(o,t+.03,'bandpass',9000,2,.07*V,.07); }
+    else if(k==='cr'){ noiseHit(o,t,'highpass',4500,0,.11*V,1.6); noiseHit(o,t,'bandpass',9000,.8,.05*V,1.2); }
+    else if(k==='rim'){ const g=gn(o); osc('triangle',1700,t,t+.06,g); env(g.gain,t,.001,.003,.05*V,.03); noiseHit(o,t,'highpass',3000,0,.03*V,.03); }
+    else if(k==='t'||k==='t2'){ const g=gn(o), x=ctx.createOscillator(); x.type='sine'; const f0=k==='t'?190:130; x.frequency.setValueAtTime(f0,t); x.frequency.exponentialRampToValueAtTime(f0*.6,t+.25); x.connect(g); x.start(t); x.stop(t+.45); env(g.gain,t,.003,.01,.26*V,.3); }
+    else if(k==='b'){ const g=gn(o), x=ctx.createOscillator(); x.type='sine'; x.frequency.setValueAtTime(98,t); x.frequency.exponentialRampToValueAtTime(62,t+.5); x.connect(g); x.start(t); x.stop(t+1.1); env(g.gain,t,.004,.02,.42*V,.9); noiseHit(o,t,'lowpass',380,0,.12*V,.15); } }
+  function fire(e,t,spb){ try{ if(e.dk) drum(e.dk,t,e.v); else voice(e.i,e.m,t,e.d*spb,e.v); }catch(err){} }
+  function makeBus(c){ bus=ctx.createGain(); bus.connect(master); send=ctx.createGain(); send.gain.value=c.rev; bus.connect(send); send.connect(rev); fx={pans:{}}; }
+
+  /* ---- recorded tracks (files published with the page); the synthesized arrangement plays until they load ---- */
+  const FILES={dramatic:{url:'dramatic.mp3', gain:.5}, intense:{url:'intense.mp3', gain:1.3}, happy:{url:'happy.mp3', gain:.33}, regular:{url:'regular.mp3', gain:.62}, cheerful:{url:'cheerful.mp3', gain:.67}, exciting:{url:'exciting.mp3', gain:.3}, calming:{url:'calming.mp3', gain:.4}, slow:{url:'slow.mp3', gain:.43}};
+  const bufs={}; let fileSrc=null, fileGain=null;
+  function loadFile(k){ if(!bufs[k]) bufs[k]=fetch(FILES[k].url).then(r=>{ if(!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+      .then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))).catch(e=>{ bufs[k]=null; throw e; });
+    return bufs[k]; }
+  function playFile(key,buf){ if(curKey!==key || !bus) return;
+    if(timer){ clearInterval(timer); timer=null; } cur=null; if(send) send.gain.value=0;
+    const now=ctx.currentTime; fileSrc=ctx.createBufferSource(); fileSrc.buffer=buf; fileSrc.loop=true;
+    fileGain=ctx.createGain(); fileGain.gain.setValueAtTime(0.0001,now); fileGain.gain.exponentialRampToValueAtTime(FILES[key].gain,now+.8);
+    fileSrc.connect(fileGain); fileGain.connect(bus); fileSrc.start(now);
+    /* when the game speeds the music up (Blitz), nudge the recording's speed a little */
+    timer=setInterval(()=>{ if(fileSrc) try{ fileSrc.playbackRate.value=1+(speed()-1)*.35; }catch(e){} },150); }
+
+  /* ---- scheduler ---- */
+  let cur=null, curKey='off', wantKey='regular', unlocked=false, muted=false, timer=null, step=0, nextT=0, accel=1, ext=null;
+  try{ muted = localStorage.getItem('jq-mute')==='1'; }catch(e){}
+  const speed = () => ext!=null ? ext : accel;
+  function stopNow(){ if(timer){ clearInterval(timer); timer=null; }
+    if(bus && ctx){ const b=bus, s=send, now=ctx.currentTime; try{ b.gain.cancelScheduledValues(now); b.gain.setValueAtTime(Math.max(b.gain.value,0.0001),now); b.gain.exponentialRampToValueAtTime(0.0001,now+.45); }catch(e){}
+      const fs=fileSrc; setTimeout(()=>{ try{ if(fs) fs.stop(); b.disconnect(); s.disconnect(); }catch(e){} },1000); }
+    fileSrc=null; fileGain=null; bus=null; send=null; fx=null; cur=null; }
+  function start(key){ stopNow(); curKey=key; for(const k in bufs) if(k!==key) delete bufs[k]; if(!TRACKS[key] || !ensure()) return;
+    cur=compile(key); step=0; accel=1; makeBus(cur);
+    const now=ctx.currentTime; bus.gain.setValueAtTime(0.0001,now); bus.gain.exponentialRampToValueAtTime(cur.vol,now+.6);
+    nextT=now+.1; timer=setInterval(tick,25); tick();
+    if(FILES[key]) loadFile(key).then(buf=>playFile(key,buf)).catch(()=>{}); }
+  function tick(){ if(!cur||!ctx) return; const now=ctx.currentTime; if(nextT<now-.1) nextT=now+.05; let guard=0;
+    while(nextT<now+.2 && guard++<64){ const spb=60/(cur.bpm*speed()), evs=cur.ev[step];
+      if(evs && !muted) for(const e of evs) fire(e,nextT,spb);
+      nextT+=spb/4; step++;
+      if(step>=cur.steps){ step=0; if(cur.accel && ext==null){ accel*=cur.accel; if(accel>cur.amax) accel=1; } } } }
+  /* render a few seconds of a track offline (used for testing levels) */
+  async function renderOffline(key, secs){ const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    const saved={ctx,master,noise,rev,bus,send,fx}; ctx=new OAC(2,Math.floor(44100*secs),44100); master=null; buildMaster();
+    const c=compile(key); makeBus(c); bus.gain.value=c.vol; let t=.05, s=0, n=0; const spb=60/c.bpm;
+    while(t<secs){ const evs=c.ev[s]; if(evs) for(const e of evs){ fire(e,t,spb); n++; } t+=spb/4; s=(s+1)%c.steps; }
+    const buf=await ctx.startRendering(); ({ctx,master,noise,rev,bus,send,fx}=saved); return {buf, events:n}; }
+
+  return {
+    STYLES, _compile:compile, _tracks:TRACKS, _render:renderOffline,
+    want(k){ wantKey = TRACKS[k]? k : 'off'; if(unlocked && wantKey!==curKey) start(wantKey); },
+    unlock(){ const c=audio(); if(!c) return; if(!unlocked){ unlocked=true; ensure(); if(wantKey!==curKey) start(wantKey); } },
+    setSpeed(x){ ext = (x==null)? null : x; },
+    setMuted(b){ muted=!!b; try{ localStorage.setItem('jq-mute', muted?'1':'0'); }catch(e){} if(master&&ctx){ try{ master.gain.setTargetAtTime(muted?0:1, ctx.currentTime, .05); }catch(e){} } },
+    isMuted(){ return muted; },
+    current(){ return curKey; },
+  };
+})();
+
+/* ================= NETWORK FOR STANDALONE HOSTING (GitHub Pages etc.) =================
+   Outside Claude there is no built-in live room, so the host's browser acts as the game server and
+   players connect to it peer-to-peer through PeerJS (free public broker + relay servers, no account).
+   peerRoom() offers the same calls as Claude's room (emit / on / presence / peers / onPeers / leave),
+   so the rest of the game code works unchanged. */
+const PEERJS_VERSION='1.5.5';
+let curGuest=null;
+function peerRoom(){
+  const QP=new URLSearchParams(location.search);
+  /* ?peerhost=… lets you point at your own PeerJS server (used for testing) */
+  const OPTS = QP.get('peerhost') ? {host:QP.get('peerhost'), port:+(QP.get('peerport')||9000), path:QP.get('peerpath')||'/', secure:QP.get('peersecure')==='1', config:{iceServers:[]}} : {debug:0};
+  const LIBS = QP.get('peerlib') ? [QP.get('peerlib')] : [`https://unpkg.com/peerjs@${PEERJS_VERSION}/dist/peerjs.min.js`, `https://cdn.jsdelivr.net/npm/peerjs@${PEERJS_VERSION}/dist/peerjs.min.js`];
+  let libP=null;
+  function loadLib(){ if(window.Peer) return Promise.resolve(); if(libP) return libP;
+    libP=(async()=>{ for(const src of LIBS){ try{ await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); if(window.Peer) return; }catch(e){} }
+      libP=null; throw {code:'nolib', message:'Could not load the connection library'}; })();
+    return libP; }
+  const ID = name => 'jinglequiz-xmas-'+String(name).replace(/[^a-z0-9-]/gi,'');
+  function openPeer(id){ return new Promise((res,rej)=>{ let p; try{ p = id? new Peer(id, OPTS) : new Peer(OPTS); }catch(e){ rej({code:'fail'}); return; }
+    const to=setTimeout(()=>{ rej({code:'fail'}); try{ p.destroy(); }catch(e){} }, 15000);
+    p.on('open',()=>{ clearTimeout(to); res(p); });
+    p.on('error',e=>{ if(!p.open){ clearTimeout(to); rej({code: e && e.type==='unavailable-id' ? 'taken' : 'fail'}); try{ p.destroy(); }catch(_){} } }); }); }
+  let guestPeer=null;
+  async function getGuestPeer(){
+    if(guestPeer && !guestPeer.destroyed){ if(guestPeer.disconnected){ try{ guestPeer.reconnect(); }catch(e){} } return guestPeer; }
+    guestPeer=await openPeer(null);
+    guestPeer.on('error', e=>{ if(e && e.type==='peer-unavailable' && curGuest) curGuest.fail(); });
+    guestPeer.on('disconnected', ()=>{ setTimeout(()=>{ try{ if(!guestPeer.destroyed) guestPeer.reconnect(); }catch(e){} },1000); });
+    return guestPeer; }
+  const me = (p, mine) => ({peer:p.id, presence:Object.assign({},mine), isMe:true, sameTab:true, kind:'viewer', guest:false, by:null, updatedAt:Date.now()});
+
+  function hostRoom(peer){
+    const guests=new Map(); let mine={}, ph=[], handlers={};
+    const list = () => [me(peer,mine)].concat([...guests.values()].map(g=>({peer:g.peer, presence:g.presence, isMe:false, sameTab:false, kind:'viewer', guest:false, by:null, updatedAt:g.updatedAt})));
+    const fire = (joined,left) => { const ps=list(); ph.forEach(h=>{ try{ h({peers:ps, joined:joined||[], left:left||[], updated:[]}); }catch(e){} }); };
+    const drop = id => { const g=guests.get(id); if(!g) return; guests.delete(id); try{ g.conn.close(); }catch(e){} fire([],[{peer:g.peer}]); };
+    peer.on('connection', conn=>{
+      conn.on('open', ()=>{ guests.set(conn.connectionId,{conn, peer:conn.peer, presence:{}, updatedAt:Date.now(), seen:Date.now()}); fire([{peer:conn.peer}]); });
+      conn.on('data', d=>{ const g=guests.get(conn.connectionId); if(!g || !d) return; g.seen=Date.now();
+        if(d.t==='pr' && d.p && typeof d.p==='object' && !Array.isArray(d.p)){ g.presence=d.p; g.updatedAt=Date.now(); fire(); } });
+      conn.on('close', ()=>drop(conn.connectionId)); conn.on('error', ()=>drop(conn.connectionId)); });
+    peer.on('disconnected', ()=>{ setTimeout(()=>{ try{ if(!peer.destroyed) peer.reconnect(); }catch(e){} },1000); });
+    /* a player whose device goes quiet (closed, asleep, offline) is dropped after 7 seconds */
+    const watch=setInterval(()=>{ const now=Date.now(); for(const [id,g] of guests) if(now-g.seen>7000) drop(id); },1000);
+    return { name:peer.id,
+      emit(topic,data){ const msg={t:'ev', topic, data}; for(const g of guests.values()){ try{ g.conn.send(msg); }catch(e){} }
+        (handlers[topic]||[]).forEach(h=>{ try{ h({topic, data, peer:peer.id, isMe:true, sameTab:true, kind:'viewer', guest:false, by:null}); }catch(e){} }); return Promise.resolve(); },
+      on(topic,h){ (handlers[topic]=handlers[topic]||[]).push(h); return ()=>{ handlers[topic]=(handlers[topic]||[]).filter(x=>x!==h); }; },
+      presence(patch){ for(const k in patch){ if(patch[k]===null) delete mine[k]; else mine[k]=patch[k]; } fire(); return Promise.resolve(); },
+      peers:list,
+      onPeers(h){ ph.push(h); setTimeout(()=>{ try{ const ps=list(); h({peers:ps, joined:ps, left:[], updated:[]}); }catch(e){} },0); return ()=>{ ph=ph.filter(x=>x!==h); }; },
+      connected:()=>!peer.disconnected,
+      leave(){ clearInterval(watch); for(const g of guests.values()){ try{ g.conn.close(); }catch(e){} } guests.clear(); try{ peer.destroy(); }catch(e){} return Promise.resolve(); } };
+  }
+
+  function guestRoom(peer, hostId){
+    let mine={}, handlers={}, errs=[], alive=true, lastHost=Date.now(), conn=null, hb=null;
+    const sendPr = () => { if(conn && conn.open){ try{ conn.send({t:'pr', p:mine}); }catch(e){} } };
+    const r = { name:hostId,
+      fail(){ if(!alive) return; alive=false; clearInterval(hb); try{ if(conn) conn.close(); }catch(e){} if(curGuest===r) curGuest=null;
+        errs.forEach(f=>{ try{ f({code:'upstream_error', message:'Lost the connection to the host'}); }catch(e){} }); },
+      emit(){ return Promise.reject({code:'not_permitted', message:'Only the host sends game events'}); },
+      on(topic,h,onErr){ (handlers[topic]=handlers[topic]||[]).push(h); if(onErr) errs.push(onErr); return ()=>{ handlers[topic]=(handlers[topic]||[]).filter(x=>x!==h); }; },
+      presence(patch){ for(const k in patch){ if(patch[k]===null) delete mine[k]; else mine[k]=patch[k]; } sendPr(); return Promise.resolve(); },
+      peers(){ return [me(peer,mine)]; },
+      onPeers(h){ setTimeout(()=>{ try{ const ps=r.peers(); h({peers:ps, joined:ps, left:[], updated:[]}); }catch(e){} },0); return ()=>{}; },
+      connected:()=>!!(conn && conn.open),
+      leave(){ alive=false; clearInterval(hb); try{ if(conn) conn.close(); }catch(e){} if(curGuest===r) curGuest=null; return Promise.resolve(); } };
+    curGuest=r;
+    conn=peer.connect(hostId, {reliable:true, serialization:'json'});
+    conn.on('open', ()=>{ lastHost=Date.now(); sendPr(); });
+    conn.on('data', d=>{ lastHost=Date.now(); if(d && d.t==='ev') (handlers[d.topic]||[]).forEach(h=>{ try{ h({topic:d.topic, data:d.data, peer:hostId, isMe:false, sameTab:false, kind:'viewer', guest:false, by:null}); }catch(e){} }); });
+    conn.on('close', ()=>r.fail()); conn.on('error', ()=>r.fail());
+    /* heartbeat both ways: the host sends the game state every 2 s, the player says "still here" every 2 s */
+    hb=setInterval(()=>{ if(conn && conn.open){ try{ conn.send({t:'hb'}); }catch(e){} } if(Date.now()-lastHost>10000) r.fail(); }, 2000);
+    return r;
+  }
+
+  return { async join(name, opts){ await loadLib();
+    if(opts && opts.host){ const p=await openPeer(ID(name)); return hostRoom(p); }
+    const p=await getGuestPeer(); return guestRoom(p, ID(name)); } };
+}
+
+/* ================= SNOW ================= */
+const cv=$('snow'), cx=cv.getContext('2d'); let flakes=[], snowBoost=0;
+function rs(){ cv.width=innerWidth; cv.height=innerHeight; }
+addEventListener('resize',rs); rs();
+for(let i=0;i<90;i++) flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*3,s:.3+Math.random()*1.1,d:Math.random()*6});
+(function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  const target = snowBoost>Date.now()? 900 : 90;
+  while(flakes.length<target) flakes.push({x:Math.random()*cv.width,y:-10,r:2+Math.random()*4,s:2+Math.random()*4,d:Math.random()*6});
+  if(flakes.length>target) flakes.length=Math.max(target, flakes.length-8);
+  const wind = snowBoost>Date.now()? 6:0;
+  cx.fillStyle='rgba(255,255,255,.85)';
+  for(const f of flakes){ f.y+=f.s; f.d+=.01; f.x+=Math.sin(f.d)*.5+wind; if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width;} if(f.x>cv.width) f.x=0;
+    cx.beginPath(); cx.arc(f.x,f.y,f.r,0,Math.PI*2); cx.fill(); }
+  requestAnimationFrame(loop);
+})();
+
+/* ================= MUSIC CONTROLS ================= */
+function musicBtn(){ const m=MUSIC.isMuted(); $('musicBtn').textContent = m? '🔇' : '🎵'; $('musicBtn').title = m? 'Music is off. Tap to turn it on.' : 'Music is on. Tap to mute.'; }
+$('musicBtn').onclick = e => { e.stopPropagation(); audio(); MUSIC.unlock(); MUSIC.setMuted(!MUSIC.isMuted()); musicBtn(); };
+musicBtn();
+/* Browsers only allow sound after a tap or key press, so music starts on the first one. */
+['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t, ()=>{ audio(); MUSIC.unlock(); }, {passive:true, capture:true}));
+MUSIC.want('regular');
+
+/* keep the screen awake during games (where supported) */
+let WL=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && document.visibilityState==='visible' && !WL){ WL=await navigator.wakeLock.request('screen'); WL.addEventListener('release',()=>{ WL=null; }); } }catch(e){ WL=null; } }
+function goFullscreen(){ try{ const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen; if(f && !document.fullscreenElement){ const r=f.call(d); if(r && r.catch) r.catch(()=>{}); } }catch(e){} }
+
+/* ================= ROOM (live connection, or a same-browser fallback for previews) ================= */
+let ROOM=null, USER=null, LOCAL=false;
+const MY={uid:null, dev:null};
+/* USE_PEERJS is switched on in the standalone (GitHub) build: no Claude room there, so PeerJS connects devices */
+const USE_PEERJS = true;
+/* a per-device id; outside Claude it is kept across tabs so a banned player can't just reopen the page */
+(function(){ let st=null; try{ st = USE_PEERJS? localStorage : sessionStorage; }catch(e){} let d=null; try{ d=st.getItem('jq-dev'); }catch(e){} if(!d){ d=Math.random().toString(36).slice(2,12); try{ st.setItem('jq-dev',d); }catch(e){} } MY.dev=d; })();
+function localRoom(){
+  if(!('BroadcastChannel' in window)) return null;
+  LOCAL=true;
+  const bc=new BroadcastChannel('jingle-quiz'), me='l'+Math.random().toString(36).slice(2,12);
+  const rooms={};
+  function mk(name){
+    const r={name, handlers:{}, ph:[], peers:new Map(), mine:{}};
+    const snap=()=>{ const now=Date.now(); for(const [k,p] of r.peers) if(k!==me && now-p.seen>4500) r.peers.delete(k);
+      return [...r.peers.values()].map(p=>({peer:p.peer,presence:p.presence,isMe:p.peer===me,sameTab:p.peer===me,kind:'viewer',guest:false,by:null,updatedAt:p.updatedAt})); };
+    const fire=()=>{ const ps=snap(); r.ph.forEach(h=>h({peers:ps,joined:[],left:[],updated:[]})); };
+    r.peers.set(me,{peer:me,presence:{},seen:Date.now(),updatedAt:Date.now()});
+    const api={name,
+      emit(topic,data){ bc.postMessage({room:name,k:'ev',topic,data,peer:me}); (r.handlers[topic]||[]).forEach(h=>h({topic,data,peer:me,isMe:true,sameTab:true})); return Promise.resolve(); },
+      on(topic,h){ (r.handlers[topic]=r.handlers[topic]||[]).push(h); return ()=>{ r.handlers[topic]=r.handlers[topic].filter(x=>x!==h); }; },
+      presence(patch){ for(const k in patch){ if(patch[k]===null) delete r.mine[k]; else r.mine[k]=patch[k]; }
+        r.peers.set(me,{peer:me,presence:Object.assign({},r.mine),seen:Date.now(),updatedAt:Date.now()}); bc.postMessage({room:name,k:'pr',peer:me,presence:r.mine}); fire(); return Promise.resolve(); },
+      peers:()=>snap(),
+      onPeers(h){ r.ph.push(h); setTimeout(()=>h({peers:snap(),joined:snap(),left:[],updated:[]}),0); return ()=>{ r.ph=r.ph.filter(x=>x!==h); }; },
+      connected:()=>true, leave(){ bc.postMessage({room:name,k:'bye',peer:me}); delete rooms[name]; return Promise.resolve(); }
+    };
+    r.api=api; rooms[name]=r;
+    setInterval(()=>{ if(rooms[name]){ bc.postMessage({room:name,k:'pr',peer:me,presence:r.mine}); fire(); } },1500);
+    bc.postMessage({room:name,k:'hello',peer:me});
+    return r;
+  }
+  bc.onmessage=e=>{ const m=e.data, r=rooms[m.room]; if(!r) return;
+    if(m.k==='ev') (r.handlers[m.topic]||[]).forEach(h=>h({topic:m.topic,data:m.data,peer:m.peer,isMe:false,sameTab:false}));
+    else if(m.k==='pr'){ const old=r.peers.get(m.peer); const ch=!old||JSON.stringify(old.presence)!==JSON.stringify(m.presence);
+      r.peers.set(m.peer,{peer:m.peer,presence:m.presence||{},seen:Date.now(),updatedAt:ch?Date.now():old.updatedAt}); r.ph.forEach(h=>h({peers:r.api.peers(),joined:old?[]:[{peer:m.peer}],left:[],updated:[]})); }
+    else if(m.k==='hello'){ bc.postMessage({room:m.room,k:'pr',peer:me,presence:r.mine}); r.ph.forEach(h=>h({peers:r.api.peers(),joined:[{peer:m.peer}],left:[],updated:[]})); }
+    else if(m.k==='bye'){ r.peers.delete(m.peer); r.ph.forEach(h=>h({peers:r.api.peers(),joined:[],left:[{peer:m.peer}],updated:[]})); }
+  };
+  return { join:name=>Promise.resolve((rooms[name]||mk(name)).api) };
+}
+const roomJoin = (name, host) => USE_PEERJS ? ROOM.join(name, {host:!!host}) : ROOM.join(name);
+const ready=(async()=>{
+  if(USE_PEERJS){ ROOM=peerRoom(); return; }
+  try{ if(window.claude && claude.use){ ROOM=await claude.use('room'); USER=await claude.use('user'); } }catch(e){}
+  if(USER){ try{ MY.uid=await USER.id(); }catch(e){} }
+  if(!ROOM){ ROOM=localRoom(); if(ROOM) $('connNote').textContent='Preview mode: multiplayer only works between tabs in this browser here.'; }
+  if(!ROOM) $('connNote').textContent='Live multiplayer isn’t available in this view.';
+})();
+
+/* ================= TOASTS & TROLLS ================= */
+let toastT;
+/* How long a message stays up: 4 s to notice it, plus ~70 ms per character to read it (5–20 s). */
+function readMs(text){ return Math.min(20000, Math.max(5000, 4000 + String(text).length*70)); }
+function toast(text, from){ $('toastFrom').textContent=from||'Message from the Host 🎅'; $('toastMsg').textContent=text; $('toast').classList.add('on'); tone(880,0,.12,'sine',.1); tone(1175,.12,.18,'sine',.1);
+  const ms=readMs(text), bar=$('toastBar');
+  bar.style.transition='none'; bar.style.width='100%'; void bar.offsetWidth;
+  bar.style.transition=`width ${ms}ms linear`; bar.style.width='0%';
+  clearTimeout(toastT); toastT=setTimeout(()=>$('toast').classList.remove('on'),ms); }
+$('toast').onclick=()=>$('toast').classList.remove('on');
+function bodyFx(cls,ms){ document.body.classList.add(cls); setTimeout(()=>document.body.classList.remove(cls),ms); }
+function rain(emoji,n){ const c=$('coalRain'); for(let i=0;i<(n||40);i++){ const f=el('div','fall',emoji); f.style.left=Math.random()*100+'vw'; f.style.animationDuration=(1.5+Math.random()*2.5)+'s'; f.style.animationDelay=(Math.random()*1.5)+'s'; c.appendChild(f); setTimeout(()=>f.remove(),5000);} }
+let dodgeUntil=0;
+const TROLLS = {
+  snow:   {label:"🌨️ Blizzard",  run(){ snowBoost=Date.now()+7000; document.body.style.filter='brightness(1.4) blur(1.5px)'; setTimeout(()=>document.body.style.filter='',7000);} },
+  flip:   {label:"🙃 Flip screen", run(){ bodyFx('flip',7000);} },
+  shake:  {label:"🫨 Earthquake", run(){ bodyFx('shake',3500);} },
+  spin:   {label:"🌀 Spin", run(){ bodyFx('spin',3600);} },
+  tiny:   {label:"🐜 Shrink ray", run(){ bodyFx('tiny',6000);} },
+  dodge:  {label:"🏃 Runaway buttons", run(){ dodgeUntil=Date.now()+9000; shuffleBtns(); } },
+  wrong:  {label:"❌ Fake WRONG", run(){ $('ovWrongTxt').textContent='❌ WRONG! −1000 pts'; $('ovWrong').classList.add('on'); blip(false);
+            setTimeout(()=>{$('ovWrongTxt').textContent='😂 Just kidding! Merry Christmas';},2200); setTimeout(()=>$('ovWrong').classList.remove('on'),3800);} },
+  freeze: {label:"🧊 Freeze", run(){ $('ovFreeze').classList.add('on'); setTimeout(()=>$('ovFreeze').classList.remove('on'),4000);} },
+  coal:   {label:"🪨 Naughty list", run(){ $('ovCoal').classList.add('on'); rain('🪨',45); setTimeout(()=>$('ovCoal').classList.remove('on'),3500);} },
+  jingle: {label:"🔔 Jingle blast", run(){ jingle(); rain('🔔',25);} },
+  gifts:  {label:"🎁 Gift storm", run(){ rain('🎁',35); rain('🍪',20);} },
+  invert: {label:"🌈 Color chaos", run(){ document.body.style.filter='invert(1) hue-rotate(180deg)'; setTimeout(()=>document.body.style.filter='',6000);} },
+};
+function shuffleBtns(){ if(Date.now()>dodgeUntil) return; const box=$('pqAns'); const bs=[...box.children];
+  bs.forEach(b=>{ b.style.transform=`translate(${(Math.random()-.5)*60}%,${(Math.random()-.5)*80}%) rotate(${(Math.random()-.5)*20}deg)`; });
+  for(let i=bs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); box.appendChild(bs[j]); bs.splice(j,1); }
+  setTimeout(shuffleBtns,700);
+  setTimeout(()=>{ if(Date.now()>dodgeUntil) [...box.children].forEach(b=>b.style.transform=''); },800); }
+
+/* ================= SCORING =================
+   Points = Base × (0.5 + 0.5 × seconds left ÷ 30), rounded to the nearest 5. Wrong or no answer = 0. */
+const BASE_POINTS=1000;
+function pointsFor(secondsLeft){ const left=Math.max(0, secondsLeft); return Math.round(BASE_POINTS*(0.5+0.5*left/30)/5)*5; }
+const RULE_TEXT='Points = 1000 × (0.5 + 0.5 × seconds left ÷ 30), rounded to the nearest 5.';
+
+/* ================= MULTIPLAYER: PLAYER ================= */
+const ACTIVE_PH=['question','reveal','board'];
+const BAN_WHY={l:'You left or reloaded the game page while the game was running.', a:'You left the game screen while the game was running (switched apps or tabs, locked your screen, or reloaded).', r:'You reloaded or reopened the page while the game was running.', h:'The host removed you from the game.'};
+const P = {room:null, pin:null, name:'', state:null, answeredQ:-1, lastPh:null, lastQi:-1, gotState:false, endAt:0, banned:false, unbannedWaiting:false, retry:0};
+function myPeer(){ try{ const m=P.room && P.room.peers().find(p=>p.sameTab); return m? m.peer : null; }catch(e){ return null; } }
+function myKeys(){ const k=[hash('d:'+MY.dev)]; if(MY.uid) k.push(hash(MY.uid)); const pe=myPeer(); if(pe) k.push(hash('p:'+pe)); return k; }
+function mine(){ const s=P.state; if(!s||!s.pl) return null; const ks=myKeys(), dv=hash('d:'+MY.dev);
+  const i=s.pl.findIndex(e=>ks.includes(e[0]) || e[5]===dv); return i<0? null : {rank:i+1, name:s.pl[i][1], score:s.pl[i][2], last:s.pl[i][3], ok:s.pl[i][4]}; }
+function myBan(){ const s=P.state; if(!s||!s.bn) return null; const ks=myKeys(), dv=hash('d:'+MY.dev), uh=MY.uid? hash(MY.uid) : null;
+  return s.bn.find(b=> (uh && b[0]===uh) || (b[1] && b[1]===dv) || ks.includes(b[2])) || null; }
+function inGame(){ const s=P.state; return !!(P.name && s && s.ax && !P.banned && !P.unbannedWaiting && ACTIVE_PH.includes(s.ph)); }
+
+async function joinGameRoom(){
+  const room = await roomJoin('jq-'+P.pin, false);
+  P.room = room;
+  room.presence({role: P.name? 'player' : 'peek', pin:P.pin, dev:MY.dev, name:P.name||null, ans:null, away:null, bye:null});
+  const onErr = () => { if(P.room===room && P.pin) setTimeout(rejoinGame, 1500); };
+  room.on('state', onState, onErr); room.on('msg', onMsg); room.on('troll', onTroll);
+  return room;
+}
+async function rejoinGame(){ if(!P.pin) return; if(P.retry++>10){ toast('Lost connection to the game. Reload the page and join again with the same PIN.','Connection'); return; }
+  try{ await joinGameRoom(); P.retry=0; }catch(e){ setTimeout(rejoinGame, 2500); } }
+function leaveGame(){ try{ P.room && P.room.leave(); }catch(e){} P.room=null; P.pin=null; }
+
+$('pinForm').onsubmit = async e => { e.preventDefault(); audio(); MUSIC.unlock();
+  const pin=$('pinIn').value.replace(/[^0-9]/g,''), err=$('pinErr'); err.textContent=''; err.style.color='';
+  if(pin.length!==6){ err.textContent='PINs have 6 digits 🎄'; return; }
+  await ready; if(!ROOM){ err.textContent='Live multiplayer isn’t available here.'; return; }
+  err.style.color='#666'; err.textContent='Checking the sleigh manifest…';
+  P.pin=pin; P.gotState=false; P.state=null;
+  try{ await joinGameRoom(); }catch(x){ err.style.color=''; err.textContent='Could not connect. Check your internet and try again.'; P.pin=null; return; }
+  const t0=Date.now(); while(!P.gotState && Date.now()-t0<7000) await sleep(150);
+  err.style.color='';
+  if(!P.gotState){ err.textContent='No game found with that PIN.'; leaveGame(); return; }
+  if(P.state.ph==='podium'||P.state.ph==='ended'){ err.textContent='That game has already finished.'; leaveGame(); return; }
+  err.textContent='';
+  if(myBan()){ render(); return; }
+  renderWarnings(); show('nick'); setTimeout(()=>$('nickIn').focus(),50);
+};
+$('nickForm').onsubmit = e => { e.preventDefault(); const n=clean($('nickIn').value).slice(0,16);
+  if(!n){ $('nickErr').textContent='Every elf needs a name!'; return; }
+  P.name=n; P.answeredQ=-1;
+  P.room.presence({role:'player', pin:P.pin, name:n, dev:MY.dev, ans:null, away:null});
+  goFullscreen(); keepAwake();
+  $('waitName').textContent=n; show('wait'); render(); };
+function onState(m){ if(m.sameTab) return; const s=m.data; if(!s||s.pin!==P.pin) return;
+  P.state=s; P.gotState=true; P.endAt=Date.now()+(s.rem||0);
+  if(P.name || P.banned || myBan()) render(); }
+function renderWarnings(){ const s=P.state, on=!!(s && s.ax);
+  const txt='⚠️ Once the game starts, stay on this page. Leaving, switching apps or tabs, reloading or locking your screen gets you banned, and only the host can unban you.';
+  ['nickWarn','waitWarn'].forEach(id=>{ $(id).style.display=on?'':'none'; $(id).textContent=txt; }); }
+function showBanned(b){ $('banIcon').textContent='🚫'; $('banTitle').textContent='You’ve been banned';
+  $('banMsg').textContent=(BAN_WHY[b && b[3]] || 'You were banned from this game.')+' Only the host can unban you. Keep this page open: if the host unbans you, you can jump right back in.';
+  $('banRejoin').style.display='none'; show('banned'); MUSIC.want('off'); }
+function showUnbanned(){ P.unbannedWaiting=true; $('banIcon').textContent='✅'; $('banTitle').textContent='The host unbanned you!';
+  $('banMsg').textContent='You can rejoin the game now. Remember: stay on this page until the game ends.'; $('banRejoin').style.display=''; show('banned'); blip(true); }
+$('banRejoin').onclick=()=>{ P.unbannedWaiting=false; P.answeredQ=-1;
+  if(!P.name){ renderWarnings(); show('nick'); return; }
+  P.room.presence({role:'player', pin:P.pin, name:P.name, dev:MY.dev, ans:null, away:null}); keepAwake(); render(); };
+function render(){ const s=P.state; if(!s) return;
+  const b=myBan();
+  if(b){ if(!P.banned){ P.banned=true; P.unbannedWaiting=false; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} } showBanned(b); return; }
+  if(P.banned){ P.banned=false; showUnbanned(); return; }
+  if(P.unbannedWaiting || !P.name) return;
+  MUSIC.want(s.mo? (s.mu||'regular') : 'off');
+  renderWarnings();
+  const my=mine(), nm=my? my.name : P.name, sc=my? my.score : 0, lock=s.ax? '🔒 ' : '';
+  if(s.ph==='lobby'){ $('waitName').textContent=nm; show('wait'); }
+  else if(s.ph==='question'){
+    if(P.answeredQ===s.qi){ show('plock'); }
+    else{
+      $('pqNum').textContent=`${lock}Q${s.qi+1} of ${s.n} · ${nm}`; $('pqScore').textContent=sc; $('pqText').textContent=s.q.t;
+      if(P.lastQi!==s.qi || P.lastPh!=='question' || !$('pqAns').children.length){
+        const box=$('pqAns'); box.innerHTML='';
+        s.q.o.forEach((o,i)=>{ const bt=el('button','ans a'+i); bt.appendChild(el('span','sh',SHAPES[i])); bt.appendChild(el('span','',o));
+          bt.onclick=()=>answer(i); bt.onpointerenter=()=>{ if(Date.now()<dodgeUntil) shuffleBtns(); }; box.appendChild(bt); });
+      }
+      show('pq');
+    }
+  }
+  else if(s.ph==='reveal' || s.ph==='board'){
+    const pr=$('pres'); pr.classList.remove('resbg-ok','resbg-no');
+    $('prName').textContent=lock+nm; $('prScore').textContent=sc;
+    if(my && my.ok===1){ pr.classList.add('resbg-ok'); $('prHead').textContent='✅ Correct!'; $('prPts').textContent='+'+my.last+' points'; }
+    else if(my && my.ok===0){ pr.classList.add('resbg-no'); $('prHead').textContent='❌ Incorrect'; $('prPts').textContent='The answer was: '+s.q.o[s.cor]; }
+    else { pr.classList.add('resbg-no'); $('prHead').textContent='⏰ Too slow!'; $('prPts').textContent='The answer was: '+s.q.o[s.cor]; }
+    $('prRank').textContent = my? `You’re in ${ord(my.rank)} place${my.rank===1?' 🏆':''}` : '';
+    if(P.lastPh!==s.ph && s.ph==='reveal') blip(my && my.ok===1);
+    show('pres');
+  }
+  else if(s.ph==='podium'){
+    $('peRank').textContent = my? `${ord(my.rank)} place` : '—';
+    $('peScore').textContent = `${nm} · ${sc} points`;
+    $('peHead').textContent = my&&my.rank===1? '🏆 You won! 🏆' : my&&my.rank<=3? '🎉 On the podium! 🎉' : 'Merry Christmas!';
+    if(P.lastPh!=='podium' && my && my.rank<=3){ rain('🎉',40); jingle(); }
+    show('pend');
+  }
+  else if(s.ph==='ended'){ $('goneMsg').textContent='The host ended the game. Merry Christmas! 🎄'; show('gone'); MUSIC.want('regular'); }
+  P.lastPh=s.ph; P.lastQi=s.qi; }
+function ord(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function answer(i){ const s=P.state; if(!s||s.ph!=='question'||P.answeredQ===s.qi) return; P.answeredQ=s.qi; audio(); tone(660,0,.08,'triangle',.1);
+  P.room.presence({ans:{q:s.qi,c:i}}); show('plock'); }
+setInterval(()=>{ if(P.state && P.state.ph==='question'){ const r=Math.max(0,Math.ceil((P.endAt-Date.now())/1000)); $('pqTimer').textContent=r; } },200);
+function forMe(m){ const to=m.data&&m.data.to; if(to==='all') return true; return myKeys().includes(to) || to===hash('d:'+MY.dev); }
+function onMsg(m){ if(!P.name || P.banned || !forMe(m)) return; const t=clean(m.data.text).slice(0,200); if(t) toast(t); }
+function onTroll(m){ if(!P.name || P.banned || !forMe(m)) return; const k=m.data.kind;
+  if(k==='rename'){ const n=clean(m.data.name).slice(0,16); if(n) toast(`You are now known as “${n}” 😈`,'The Host has spoken'); return; }
+  if(TROLLS[k]) TROLLS[k].run(); }
+/* Anti-exit: tell the host the moment this page is hidden during a game. The host decides on bans. */
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='hidden'){ if(inGame() && P.room){ try{ P.room.presence({away:Date.now(), bye:null}); }catch(e){} } }
+  else { if(P.room && P.name){ try{ P.room.presence({away:null, bye:null}); }catch(e){} } if(P.name || H.on) keepAwake(); }
+});
+addEventListener('pagehide', ()=>{ if(inGame() && P.room){ try{ P.room.presence({away:Date.now(), bye:1}); }catch(e){} } });
+addEventListener('beforeunload', e=>{ if(inGame()){ try{ P.room.presence({away:Date.now(), bye:1}); }catch(x){} e.preventDefault(); e.returnValue=''; return ''; } });
+
+/* ================= HOST LOGIN ================= */
+$('hostCorner').onclick=async()=>{ audio(); if(H.on){ if(H.room) await endGame(true); location.reload(); return; }
+  $('loginErr').textContent=''; $('modal').classList.add('on'); setTimeout(()=>$('codeIn').focus(),50); };
+$('loginCancel').onclick=()=>$('modal').classList.remove('on');
+const HOST_HASH='12783114e8ee857fb8d5d768db282e73cdd2f41cae26269424770da9178e4f39';
+async function sha(t){ if(!(window.crypto && crypto.subtle)) return sha256js(t); const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+let badTries=0;
+$('codeIn').onkeydown=e=>{ if(e.key==='Enter') $('loginBtn').click(); };
+$('loginBtn').onclick=async()=>{ const code=$('codeIn').value;
+  if(!code){ $('loginErr').textContent='Enter the host code.'; return; }
+  if(await sha(code)!==HOST_HASH){ badTries++; $('codeIn').value=''; $('loginErr').textContent=badTries>2?'Nice try, Grinch. 🎄 Wrong code.':'Wrong code. (It is case sensitive.)'; return; }
+  await ready;
+  if(!ROOM){ $('loginErr').textContent='Hosting isn’t available in this view.'; return; }
+  $('codeIn').value=''; $('modal').classList.remove('on'); startHost(); };
+
+/* ================= MULTIPLAYER: HOST ================= */
+const H = {on:false, room:null, pin:null, ph:'setup', cat:'all', count:10, dur:20, music:'happy', mo:true, anti:true,
+  qs:[], qi:0, qStart:0, roster:{}, answers:{}, bans:[], peers:[], present:{}, lastPeer:{}, goneSince:{}, awaySince:{}, awayCode:{},
+  pulse:null, tick:null, revealCounts:[0,0,0,0]};
+const LEAVE_GRACE=8000, AWAY_GRACE=3000;
+const BAN_TEXT={l:'left or reloaded the page', a:'left the game screen', r:'reloaded or reopened the page', h:'removed by the host'};
+const active = () => ACTIVE_PH.includes(H.ph);
+function pidOf(p){ const pr=p.presence||{}; return p.by || (pr.dev? 'd:'+clean(pr.dev).slice(0,24) : 'p:'+p.peer); }
+function devOf(p){ const pr=p.presence||{}; return pr.dev? clean(pr.dev).slice(0,24) : null; }
+function isBannedPeer(p){ const pid=pidOf(p), dv=devOf(p); return H.bans.some(b=> b.pid===pid || (b.uid && p.by && b.uid===p.by) || (b.dev && dv && b.dev===dv)); }
+function startHost(){ H.on=true; $('hostCorner').textContent='🚪 Exit host'; show('host'); buildTrolls(); fillMusic($('hMusic')); syncPanel(); renderBans(); hostRender(); }
+function buildTrolls(){ const t=$('trolls'); t.innerHTML=''; for(const k in TROLLS){ const b=el('button','',TROLLS[k].label); b.onclick=()=>troll(k); t.appendChild(b);} }
+function fillMusic(sel){ sel.innerHTML=''; for(const k in MUSIC.STYLES){ const o=el('option','',MUSIC.STYLES[k]); o.value=k; sel.appendChild(o); } sel.value=H.music; }
+function syncPanel(){ $('hMusic').value=H.music; $('hMusicAll').checked=H.mo; $('hAnti').checked=H.anti;
+  const sm=$('sMusic'); if(sm){ sm.value=H.music; $('sMusicAll').checked=H.mo; $('sAnti').checked=H.anti; } }
+function setMusic(k){ H.music=k; syncPanel(); MUSIC.want(H.music); broadcast(); }
+$('hMusic').onchange=()=>{ setMusic($('hMusic').value); note('🎵 Music: '+MUSIC.STYLES[H.music]); };
+$('hMusicAll').onchange=()=>{ H.mo=$('hMusicAll').checked; syncPanel(); broadcast(); };
+$('hAnti').onchange=()=>{ H.anti=$('hAnti').checked; H.goneSince={}; H.awaySince={}; syncPanel(); broadcast(); hostRender(); note(H.anti?'🔒 Anti-exit bans are ON':'🔓 Anti-exit bans are OFF'); };
+$('banBtn').onclick=()=>{ const v=target(); if(v==='all'||!H.roster[v]) return note('Pick one player in Target first.'); ban(v,'h'); };
+function target(){ return $('tgt').value; }
+function tname(){ const v=target(); return v==='all'? 'everyone' : (H.roster[v]? H.roster[v].name : 'player'); }
+function toKey(v){ return v==='all'? 'all' : hash(v); }
+async function troll(kind){ if(!H.room) return note('Create a game first.'); try{ await H.room.emit('troll',{to:toKey(target()),kind}); note(`${TROLLS[kind].label} sent to ${tname()}`);}catch(e){ note('Could not send: '+(e.code||'error')); } }
+$('msgSend').onclick=async()=>{ const t=clean($('msgIn').value).slice(0,200); if(!t) return; if(!H.room) return note('Create a game first.');
+  try{ await H.room.emit('msg',{to:toKey(target()),text:t}); $('msgIn').value=''; note('💌 Sent to '+tname()); }catch(e){ note('Could not send: '+(e.code||'error')); } };
+$('renameBtn').onclick=async()=>{ const v=target(), n=clean($('renameIn').value).slice(0,16); if(v==='all'||!n||!H.roster[v]) return note('Pick one player in Target and type a name.');
+  H.roster[v].name=n; H.roster[v].renamed=true; $('renameIn').value=''; try{ await H.room.emit('troll',{to:toKey(v),kind:'rename',name:n}); }catch(e){} note('🏷️ Renamed to '+n); afterChange(); };
+function note(t){ toast(t,'Elf Control Center'); }
+
+function newPin(){ return String(Math.floor(100000+Math.random()*900000)); }
+async function joinHostRoom(){
+  let room; try{ room=await roomJoin('jq-'+H.pin, true); }catch(e){ return (e && e.code==='taken')? 'taken' : 'fail'; }
+  try{ await room.emit('hello',{}); }catch(e){ if(e && e.code==='not_permitted'){ try{ await room.leave(); }catch(_){} return 'denied'; } }
+  H.room=room; room.presence({role:'host', pin:H.pin});
+  room.onPeers(ch=>{ H.peers=ch.peers; syncRoster(); if(ch.joined && ch.joined.length) broadcast(); }, ()=>{ if(H.room===room) setTimeout(hostRejoin, 2000); });
+  return 'ok'; }
+async function hostRejoin(){ if(!H.on || !H.pin) return; const r=await joinHostRoom(); if(r!=='ok') setTimeout(hostRejoin, 3000); else broadcast(); }
+function startTimers(){ clearInterval(H.pulse); clearInterval(H.tick); H.pulse=setInterval(broadcast,2000); H.tick=setInterval(hostTick,250); }
+function showPin(){ $('hPinBox').style.display=''; $('hPin').textContent=H.pin; $('hEnd').style.display=''; }
+async function createGame(){
+  if(!ROOM) return;
+  H.qs=pickQuestions(H.cat, H.count).map(prep);
+  H.qi=0; H.ph='lobby'; H.roster={}; H.answers={}; H.bans=[]; H.present={}; H.lastPeer={}; H.goneSince={}; H.awaySince={};
+  let r='taken', tries=0;
+  while(r==='taken' && tries++<6){ H.pin=newPin(); r=await joinHostRoom(); }   /* a PIN already in use elsewhere: pick another */
+  if(r!=='ok'){ note(r==='denied'? 'Your account can’t host here. Ask the quiz owner to share it with you as a Contributor or Editor.' : 'Could not open a game room. Check your connection and try again.'); H.ph='setup'; H.pin=null; hostRender(); return; }
+  startTimers(); showPin(); MUSIC.want(H.music); keepAwake(); broadcast(); renderBans(); hostRender(); save();
+}
+async function resumeGame(sv){
+  Object.assign(H, {pin:sv.pin, ph:sv.ph, qi:sv.qi, qs:sv.qs, dur:sv.dur, cat:sv.cat, count:sv.count, music:sv.music, mo:sv.mo, anti:sv.anti, roster:sv.roster||{}, bans:sv.bans||[], answers:{}, present:{}, lastPeer:{}, goneSince:{}, awaySince:{}});
+  for(const k in H.roster) H.roster[k].online=false;
+  if(H.ph==='question') H.qStart=Date.now();
+  let r, tries=0;
+  do{ r=await joinHostRoom(); if(r==='taken') await sleep(2500); }while(r==='taken' && tries++<8);   /* the old connection takes a few seconds to release the PIN */
+  if(r!=='ok'){ note('Could not reconnect to that game.'); H.ph='setup'; H.pin=null; hostRender(); return; }
+  startTimers(); showPin(); syncPanel(); MUSIC.want(H.music); keepAwake(); broadcast(); renderBans(); updateTargets(); hostRender(); note('▶ Game '+H.pin+' resumed');
+}
+function syncRoster(){
+  const now=Date.now(); const present={};
+  for(const p of H.peers){ const pr=p.presence||{}; if(pr.role!=='player' || pr.pin!==H.pin) continue;
+    if(isBannedPeer(p)) continue;
+    const pid=pidOf(p); present[pid]=p;
+    let r=H.roster[pid];
+    if(!r) r=H.roster[pid]={name:clean(pr.name).slice(0,16)||'Elf', score:0, last:0, ok:-1};
+    else if(!r.renamed){ const n=clean(pr.name).slice(0,16); if(n) r.name=n; }
+    r.uid=r.uid||p.by||null; if(devOf(p)) r.dev=devOf(p); r.banned=false;
+    if(active() && H.anti && H.lastPeer[pid] && H.lastPeer[pid]!==p.peer){ ban(pid,'r', true); delete present[pid]; continue; }
+    H.lastPeer[pid]=p.peer; delete H.goneSince[pid];
+    if(pr.away && active() && H.anti){ if(!H.awaySince[pid]) H.awaySince[pid]=now; H.awayCode[pid]=pr.bye? 'l' : 'a'; } else delete H.awaySince[pid];
+    const a=pr.ans; if(H.ph==='question' && a && a.q===H.qi && !H.answers[pid] && a.c>=0 && a.c<4) H.answers[pid]={c:a.c, t:now};
+  }
+  H.present=present;
+  for(const pid in H.roster){ const r=H.roster[pid]; r.online=!!present[pid];
+    if(!r.online && !r.banned && active() && H.anti && H.lastPeer[pid] && !H.goneSince[pid]) H.goneSince[pid]=now; }
+  checkAllAnswered(); updateTargets(); hostRender(true);
+}
+function checkAllAnswered(){ if(H.ph!=='question') return; const act=Object.keys(H.roster).filter(k=>H.roster[k].online && !H.roster[k].banned); if(act.length && act.every(k=>H.answers[k])) reveal(); }
+function ban(pid, code, quiet){ const r=H.roster[pid]; if(!r || r.banned) return; r.banned=true; r.online=false;
+  delete H.goneSince[pid]; delete H.awaySince[pid]; delete H.lastPeer[pid]; delete H.answers[pid];
+  H.bans.push({pid, uid:r.uid||null, dev:r.dev||null, name:r.name, code, at:Date.now()});
+  note(code==='h'? `🚫 ${r.name} was removed and banned.` : `🚫 ${r.name} ${BAN_TEXT[code]} and was banned.`);
+  if(!quiet) afterChange(); else { broadcast(); renderBans(); } }
+function unban(pid){ const b=H.bans.find(x=>x.pid===pid); H.bans=H.bans.filter(x=>x.pid!==pid); const r=H.roster[pid]; if(r) r.banned=false;
+  delete H.lastPeer[pid]; delete H.goneSince[pid]; delete H.awaySince[pid]; note(`✅ ${b? b.name : 'Player'} was unbanned.`); afterChange(); syncRoster(); }
+function afterChange(){ checkAllAnswered(); broadcast(); updateTargets(); renderBans(); hostRender(); }
+function renderBans(){ const box=$('banList'); box.innerHTML='';
+  if(!H.bans.length){ box.appendChild(el('div','banempty','No one is banned.')); return; }
+  H.bans.slice().reverse().forEach(b=>{ const row=el('div','banrow'), t=el('div','bt'); t.appendChild(el('b','',b.name)); t.appendChild(el('small','',BAN_TEXT[b.code]||'banned')); row.appendChild(t);
+    const u=el('button','btn small','Unban'); u.onclick=()=>unban(b.pid); row.appendChild(u); box.appendChild(row); }); }
+function updateTargets(){ const sel=$('tgt'), cur=sel.value; sel.innerHTML=''; const all=el('option','','🎄 Everyone'); all.value='all'; sel.appendChild(all);
+  for(const k in H.roster){ const r=H.roster[k]; if(r.banned) continue; const o=el('option','',(r.online?'🟢 ':'⚪ ')+r.name); o.value=k; sel.appendChild(o); }
+  sel.value=[...sel.options].some(o=>o.value===cur)? cur : 'all';
+  const n=Object.values(H.roster).filter(r=>r.online && !r.banned).length; $('hPlayers').textContent=H.pin? `👥 ${n} player${n===1?'':'s'} connected` : ''; }
+function ranked(){ return Object.entries(H.roster).filter(([k,r])=>!r.banned).sort((a,b)=>b[1].score-a[1].score); }
+const ENC = new TextEncoder();
+function broadcast(){ if(!H.room) return; const q=H.qs[H.qi];
+  const s={pin:H.pin, ph:H.ph, qi:H.qi, n:H.qs.length, mu:H.music, mo:H.mo?1:0, ax:H.anti?1:0,
+    pl: ranked().slice(0,45).map(([k,r])=>[hash(k), r.name, r.score, r.last, r.ok, r.dev? hash('d:'+r.dev) : '']),
+    bn: H.bans.slice(-30).map(b=>[b.uid? hash(b.uid) : '', b.dev? hash('d:'+b.dev) : '', hash(b.pid), b.code])};
+  if(q && H.ph!=='lobby') s.q={t:q.t, o:q.o};
+  if(H.ph==='question') s.rem=Math.max(0,H.qStart+H.dur*1000-Date.now());
+  if(H.ph==='reveal'||H.ph==='board') s.cor=q.a;
+  while(ENC.encode(JSON.stringify(s)).length>3900 && s.pl.length>5) s.pl.length=s.pl.length-5;   /* messages max out at 4 KB */
+  H.room.emit('state',s).catch(()=>{});
+  saveSoon(); }
+let saveTimer=null;
+function save(){ if(!H.pin || H.ph==='ended' || H.ph==='setup') return; store('jq-host',{pin:H.pin, ph:H.ph, qi:H.qi, qs:H.qs, dur:H.dur, cat:H.cat, count:H.count, music:H.music, mo:H.mo, anti:H.anti, roster:H.roster, bans:H.bans, at:Date.now()}); }
+function saveSoon(){ if(saveTimer) return; saveTimer=setTimeout(()=>{ saveTimer=null; save(); }, 1500); }
+function startQuestion(){
+  if(H.ph==='lobby'){ H.lastPeer={}; for(const pid in H.present) H.lastPeer[pid]=H.present[pid].peer; H.goneSince={}; H.awaySince={}; }
+  H.ph='question'; H.answers={}; H.qStart=Date.now(); for(const k in H.roster){ H.roster[k].ok=-1; H.roster[k].last=0; }
+  broadcast(); hostRender(); tone(523,0,.1); tone(784,.1,.15); }
+function reveal(){ if(H.ph!=='question') return; const q=H.qs[H.qi]; H.revealCounts=[0,0,0,0];
+  for(const k in H.roster){ const a=H.answers[k], r=H.roster[k]; if(r.banned) continue;
+    if(!a){ r.ok=-1; r.last=0; continue; }
+    H.revealCounts[a.c]++;
+    if(a.c===q.a){ r.last=pointsFor(H.dur-(a.t-H.qStart)/1000); r.score+=r.last; r.ok=1; } else { r.ok=0; r.last=0; } }
+  H.ph='reveal'; broadcast(); hostRender(); blip(true); }
+function hostTick(){ const now=Date.now();
+  if(H.ph==='question'){ const rem=H.qStart+H.dur*1000-now; const t=$('hTimer'); if(t) t.textContent=Math.max(0,Math.ceil(rem/1000)); if(rem<=0) reveal(); }
+  if(active() && H.anti){
+    for(const pid in H.goneSince) if(now-H.goneSince[pid]>LEAVE_GRACE) ban(pid,'l');
+    for(const pid in H.awaySince) if(now-H.awaySince[pid]>AWAY_GRACE) ban(pid, H.awayCode[pid]||'a');
+  } }
+async function endGame(silent){ if(!H.room) return; H.ph='ended'; broadcast(); clearInterval(H.pulse); clearInterval(H.tick); store('jq-host',null);
+  await sleep(300); try{ await H.room.leave(); }catch(e){} H.room=null;
+  if(!silent){ H.ph='setup'; H.pin=null; $('hPinBox').style.display='none'; $('hEnd').style.display='none'; H.roster={}; H.bans=[]; updateTargets(); renderBans(); MUSIC.want('regular'); hostRender(); } }
+$('hEnd').onclick=()=>endGame(false);
+
+let lastRenderKey='';
+function hostRender(soft){
+  const st=$('stage');
+  const key=[H.ph,H.qi,Object.keys(H.answers).length,H.anti,H.bans.length,JSON.stringify(Object.entries(H.roster).map(([k,r])=>[k,r.name,r.online,r.banned]))].join('|');
+  if(soft && key===lastRenderKey) return; lastRenderKey=key; st.innerHTML='';
+  if(H.ph==='setup'){
+    st.appendChild(el('h1','logo','Ready, Santa?')); st.lastChild.style.fontSize='60px';
+    st.appendChild(el('p','tag','Set up a game. Players open this same page on their own phone, tablet or computer, tap Multiplayer and enter the PIN.'));
+    const sv=load('jq-host');
+    if(sv && sv.pin && Date.now()-sv.at < 6*3600*1000){
+      const box=el('div','resume'); box.appendChild(el('b','',`Unfinished game found (PIN ${sv.pin})`));
+      box.appendChild(el('div','',`Question ${sv.qi+1} of ${sv.qs.length} · ${Object.keys(sv.roster||{}).length} players`));
+      const row=el('div','row'); const r=el('button','btn small','▶ Resume it'); r.onclick=()=>resumeGame(sv); const d=el('button','btn small ghost','Discard'); d.onclick=()=>{ store('jq-host',null); hostRender(); };
+      row.append(r,d); box.appendChild(row); st.appendChild(box); }
+    const f=el('div','setup');
+    const l0=el('label','','Category'); const s0=el('select'); fillCats(s0); s0.value=H.cat; l0.appendChild(s0);
+    const hmax=()=>Math.min(500,pool(H.cat).length);
+    const l1=el('label',''); const t1=el('span','',`Number of questions (1–${hmax()})`); const s1=el('input','numin'); H.count=setCount(s1, hmax(), H.count); l1.append(t1,s1);
+    s0.onchange=()=>{ H.cat=s0.value; H.count=setCount(s1, hmax(), s1.value); t1.textContent=`Number of questions (1–${hmax()})`; };
+    s1.onchange=()=>{ H.count=setCount(s1, hmax(), s1.value); };
+    s1.oninput=()=>{ const v=Math.round(+s1.value); if(v>=1 && v<=hmax()) H.count=v; };
+    if(![10,20,30].includes(H.dur)) H.dur=20;
+    const l2=el('label','','Seconds per question (fixed for the whole game)'); const s2=el('select'); [30,20,10].forEach(n=>{const o=el('option','',n+' seconds'); o.value=n; s2.appendChild(o);}); s2.value=String(H.dur); l2.appendChild(s2); s2.onchange=()=>{ H.dur=+s2.value; };
+    const l3=el('label','','Music'); const s3=el('select'); s3.id='sMusic'; fillMusic(s3); l3.appendChild(s3); s3.onchange=()=>setMusic(s3.value);
+    const c1=el('label','chk light'); const i1=el('input'); i1.type='checkbox'; i1.id='sMusicAll'; i1.checked=H.mo; i1.onchange=()=>{ H.mo=i1.checked; syncPanel(); }; c1.append(i1, document.createTextNode('Also play the music on players’ devices'));
+    const c2=el('label','chk light'); const i2=el('input'); i2.type='checkbox'; i2.id='sAnti'; i2.checked=H.anti; i2.onchange=()=>{ H.anti=i2.checked; syncPanel(); }; c2.append(i2, document.createTextNode('Ban players who leave the page during the game'));
+    const b=el('button','btn','🎁 Create game'); b.onclick=()=>{ b.disabled=true; H.count=setCount(s1, hmax(), s1.value); createGame(); };
+    const rule=el('div','rulenote','🏅 '+RULE_TEXT+' Faster answers score more; a 30-second timer allows up to 1000 per question.');
+    f.append(l0,l1,l2,l3,c1,c2,rule,b); st.appendChild(f);
+    if(!ROOM) st.appendChild(el('p','err','Live multiplayer isn’t available in this view.'));
+  }
+  else if(H.ph==='lobby'){
+    st.appendChild(el('p','tag','On each device: open this page, tap Multiplayer and enter the Game PIN:'));
+    st.appendChild(el('div','bigpin',H.pin));
+    const players=Object.entries(H.roster).filter(([k,r])=>!r.banned), n=players.length;
+    st.appendChild(el('h2','',n? `${n} elf${n===1?'':'s'} in the workshop` : 'Waiting for players… 🦌'));
+    const c=el('div','chips'); for(const [k,r] of players){ const b=el('button','chip',r.name); b.title='Click to remove and ban'; b.style.opacity=r.online?1:.5; b.onclick=()=>ban(k,'h'); c.appendChild(b); } st.appendChild(c);
+    st.appendChild(el('p','hostnote', H.anti? '🔒 Anti-exit is ON: once you press Start, players who leave the page get banned until you unban them.' : '🔓 Anti-exit is OFF: players can leave and come back.'));
+    st.appendChild(el('p','hostnote',`⏱ ${H.dur} seconds per question · 🏅 ${RULE_TEXT}`));
+    st.appendChild(el('p','hostnote','Keep this tab open and in front during the game.'));
+    const row=el('div','row'); const go=el('button','btn','▶ Start game'); go.disabled=!n; go.onclick=startQuestion; row.appendChild(go); st.appendChild(row);
+  }
+  else if(H.ph==='question'){
+    const q=H.qs[H.qi];
+    st.appendChild(el('div','tag',`Question ${H.qi+1} of ${H.qs.length} · ${CATS[q.c]}`));
+    const qt=el('div','qtext',q.t); qt.style.marginTop='4px'; st.appendChild(qt);
+    const row=el('div','row'); row.style.marginTop='0'; row.style.alignItems='center';
+    const t=el('div','timer',H.dur); t.id='hTimer'; row.appendChild(t);
+    const on=Object.values(H.roster).filter(r=>r.online && !r.banned).length;
+    row.appendChild(el('div','pts',`${Object.keys(H.answers).length} / ${on} answered`)); st.appendChild(row);
+    const tl=el('div','tiles'); q.o.forEach((o,i)=>{ const d=el('div','tile a'+i); d.appendChild(el('span','',SHAPES[i])); d.appendChild(el('span','',o)); tl.appendChild(d); }); st.appendChild(tl);
+    const r2=el('div','row'); const sk=el('button','btn ghost small','⏭ Skip timer'); sk.onclick=reveal; r2.appendChild(sk); st.appendChild(r2);
+    hostTick();
+  }
+  else if(H.ph==='reveal'){
+    const q=H.qs[H.qi];
+    st.appendChild(el('div','qtext',q.t));
+    const tl=el('div','tiles'); q.o.forEach((o,i)=>{ const d=el('div','tile a'+i+(i===q.a?' win':' dim')); d.appendChild(el('span','',i===q.a?'✅':SHAPES[i])); d.appendChild(el('span','',o)); d.appendChild(el('span','cnt',H.revealCounts[i])); tl.appendChild(d); }); st.appendChild(tl);
+    const row=el('div','row'); const nx=el('button','btn','🏆 Scoreboard'); nx.onclick=()=>{ H.ph='board'; broadcast(); hostRender(); }; row.appendChild(nx); st.appendChild(row);
+  }
+  else if(H.ph==='board'){
+    st.appendChild(el('h1','logo','Scoreboard')); st.lastChild.style.fontSize='58px';
+    const lb=el('div','lb'); ranked().slice(0,5).forEach(([k,r],i)=>{ const d=el('div','lbrow'); d.appendChild(el('span','',`${i+1}. ${r.name}`)); d.appendChild(el('span','',r.score)); lb.appendChild(d); }); st.appendChild(lb);
+    const row=el('div','row'), last=H.qi>=H.qs.length-1;
+    const nx=el('button','btn',last?'🎉 Final podium':'▶ Next question'); nx.onclick=()=>{ if(last){ H.ph='podium'; broadcast(); hostRender(); rain('🎉',50); jingle(); } else { H.qi++; startQuestion(); } }; row.appendChild(nx);
+    if(!last){ const fin=el('button','btn ghost small','🏁 Finish early'); fin.onclick=()=>{ H.ph='podium'; broadcast(); hostRender(); rain('🎉',50); jingle(); }; row.appendChild(fin); }
+    st.appendChild(row);
+  }
+  else if(H.ph==='podium'){
+    st.appendChild(el('h1','logo','🏆 Champions 🏆')); st.lastChild.style.fontSize='58px';
+    const r=ranked(), pod=el('div','podium');
+    [[1,'#c0c7d1',150],[0,'#f5c542',210],[2,'#d79a5a',110]].forEach(([i,c,h])=>{ if(!r[i]) return; const d=el('div','pod'); d.style.background=c; d.style.height=h+'px';
+      d.appendChild(el('div','nm',r[i][1].name)); d.appendChild(el('div','',['🥇','🥈','🥉'][i]+' '+r[i][1].score)); pod.appendChild(d); });
+    st.appendChild(pod);
+    const row=el('div','row'); const again=el('button','btn','🔁 New game'); again.onclick=()=>endGame(false); row.appendChild(again); st.appendChild(row);
+  }
+}
+
+/* ================= SINGLE PLAYER (no host, no trolls, no messages) ================= */
+const SP_MODES = {
+  classic: {icon:'🎄', name:'Classic',  desc:'20 seconds a question. Faster answers score more points.', count:true,  secs:20, timeout:true,  music:'happy',    info:'⏱ 20 seconds per question'},
+  blitz:   {icon:'⚡', name:'Blitz',    desc:'A 60-second round, 10 seconds a question. Rack up points!', count:false, secs:10, timeout:true,  music:'dramatic',  info:'⏱ 60-second round · 10 seconds per question'},
+  survival:{icon:'❤️', name:'Survival', desc:'20 seconds a question and 3 lives. Score all you can.',     count:false, secs:20, timeout:true,  music:'dramatic', info:'⏱ 20 seconds per question · ❤️ 3 lives'},
+  practice:{icon:'🧘', name:'Practice', desc:'Points for speed, but no time-outs. Learn as you go.',      count:true,  secs:20, timeout:false, music:'cheerful', info:'⏱ 20-second clock for points · never times out'},
+};
+const BLITZ_MS=60000;
+const S = {mode:'classic', cat:'all', count:10, qs:[], i:0, score:0, correct:0, answered:0, lives:3, qStart:0, endAt:0, locked:true, playing:false, nextT:null};
+function bestKey(){ return 'jq-best2|'+S.mode+'|'+S.cat+(SP_MODES[S.mode].count? '|'+S.count : ''); }
+function getBest(){ const v=load(bestKey()); return typeof v==='number'? v : null; }
+function setBest(v){ store(bestKey(), v); }
+function fmtScore(v){ return v.toLocaleString()+' points'; }
+function spSetupRender(){
+  const box=$('spModes'); box.innerHTML='';
+  for(const k in SP_MODES){ const m=SP_MODES[k]; const b=el('button','mode'+(S.mode===k?' sel':''));
+    b.appendChild(el('span','ic',m.icon)); b.appendChild(el('b','',m.name)); b.appendChild(el('small','',m.desc));
+    b.onclick=()=>{ S.mode=k; spSetupRender(); tone(700,0,.06,'triangle',.08); }; box.appendChild(b); }
+  const m=SP_MODES[S.mode];
+  $('spCountL').style.display=m.count?'':'none'; $('spModeInfo').textContent=m.info; $('spRule').textContent='🏅 '+RULE_TEXT;
+  $('spCat').value=S.cat; const smax=Math.min(100,pool(S.cat).length); S.count=setCount($('spCount'), smax, S.count); $('spCountTxt').textContent=`Number of questions (1–${smax})`;
+  const b=getBest(); $('spBest').textContent = b!=null? '🏆 Your best here: '+fmtScore(b) : 'No personal best for this setup yet. Go set one!'; }
+fillCats($('spCat'));
+$('spCat').onchange=()=>{ S.cat=$('spCat').value; spSetupRender(); };
+$('spCount').onchange=()=>{ S.count=+$('spCount').value; spSetupRender(); };
+$('spCount').oninput=()=>{ const v=Math.round(+$('spCount').value), mx=+$('spCount').max; if(v>=1 && v<=mx){ S.count=v; const b=getBest(); $('spBest').textContent = b!=null? '🏆 Your best here: '+fmtScore(b) : 'No personal best for this setup yet. Go set one!'; } };
+function spStart(){ audio(); MUSIC.unlock(); S.count=setCount($('spCount'), Math.min(100,pool(S.cat).length), $('spCount').value); $('coalRain').innerHTML='';
+  S.qs = (S.mode==='classic'||S.mode==='practice') ? pickQuestions(S.cat, Math.min(S.count,100)).map(prep) : pickQuestions(S.cat, Infinity).map(prep);
+  S.i=0; S.score=0; S.correct=0; S.answered=0; S.lives=3; S.playing=true;
+  if(S.mode==='blitz'){ S.endAt=Date.now()+BLITZ_MS; MUSIC.setSpeed(1); } else MUSIC.setSpeed(null);
+  MUSIC.want(SP_MODES[S.mode].music);
+  show('sp'); spShowQ(); }
+function spShowQ(){ const q=S.qs[S.i]; clearTimeout(S.nextT); S.locked=false; S.qStart=Date.now();
+  $('spCatLbl').textContent=CATS[q.c]; $('spText').textContent=q.t; $('spFb').textContent=''; $('spNext').style.display='none';
+  const box=$('spAns'); box.innerHTML=''; box.classList.remove('locked');
+  q.o.forEach((o,i)=>{ const b=el('button','ans a'+i); b.appendChild(el('span','sh',SHAPES[i])); b.appendChild(el('span','',o)); b.onclick=()=>spAnswer(i); box.appendChild(b); });
+  const t=$('spTimer'); t.classList.remove('low'); t.textContent=SP_MODES[S.mode].secs;
+  spHud(); }
+function spHud(){ const m=S.mode, L=Math.max(0,S.lives);
+  const roundLeft = m==='blitz'? Math.max(0,Math.ceil((S.endAt-Date.now())/1000)) : 0;
+  $('spInfo').textContent = m==='blitz'? `⚡ ${roundLeft}s left · Q${S.i+1}` : m==='survival'? `${'❤️'.repeat(L)}${'🖤'.repeat(3-L)} · Q${S.i+1}` : `${SP_MODES[m].icon} Q${S.i+1} of ${S.qs.length}`;
+  $('spScore').textContent = S.score.toLocaleString()+' pts'; }
+setInterval(()=>{ if(!S.playing) return; const m=SP_MODES[S.mode], t=$('spTimer');
+  if(S.mode==='blitz'){ const round=S.endAt-Date.now(); MUSIC.setSpeed(1+0.75*Math.min(1,Math.max(0,1-round/BLITZ_MS))); spHud(); if(round<=0){ spFinish(); return; } }
+  if(S.locked) return;
+  const rem=S.qStart+m.secs*1000-Date.now();
+  if(rem<=0 && m.timeout){ spAnswer(-1); return; }
+  const s=Math.max(0,Math.ceil(rem/1000)); t.textContent=s; t.classList.toggle('low', s<=5 && m.timeout); },100);
+function spAnswer(i){ if(S.locked||!S.playing) return; S.locked=true; const q=S.qs[S.i], ok=i===q.a; S.answered++;
+  const box=$('spAns'); box.classList.add('locked');
+  [...box.children].forEach((b,j)=>{ if(j===q.a){ b.classList.add('right'); b.firstChild.textContent='✅'; } else if(j===i){ b.classList.add('wrong'); b.firstChild.textContent='❌'; } else b.classList.add('dim'); });
+  let pts=0;
+  if(ok){ S.correct++; pts=pointsFor(SP_MODES[S.mode].secs-(Date.now()-S.qStart)/1000); S.score+=pts; }
+  else if(S.mode==='survival') S.lives--;
+  blip(ok);
+  $('spFb').textContent = ok? `✅ Correct! +${pts} points` : `${i<0?'⏰ Time’s up!':'❌ Not quite!'} It’s “${q.o[q.a]}”`;
+  spHud();
+  if(S.mode==='survival' && S.lives<=0){ S.nextT=setTimeout(spFinish,1700); return; }
+  if(S.mode==='practice'){ const n=$('spNext'); n.textContent = S.i>=S.qs.length-1? '🏁 See results' : 'Next ▶'; n.style.display=''; return; }
+  S.nextT=setTimeout(spNext, S.mode==='blitz'? (ok?450:1000) : (ok?1100:2000)); }
+function spNext(){ if(!S.playing) return; S.i++;
+  if(S.i>=S.qs.length){ if(S.mode==='blitz') S.qs=S.qs.concat(pickQuestions(S.cat, Infinity).map(prep)); else { spFinish(); return; } }
+  spShowQ(); }
+function spFinish(){ if(!S.playing) return; S.playing=false; S.locked=true; clearTimeout(S.nextT); MUSIC.setSpeed(null); MUSIC.want('cheerful');
+  const m=S.mode, acc=S.answered? Math.round(100*S.correct/S.answered) : 0; let val, main, sub;
+  val=S.score; main=`${S.score.toLocaleString()} points`;
+  if(m==='classic') sub=`${S.correct} of ${S.qs.length} correct · ${acc}% accuracy`;
+  else if(m==='blitz') sub=`${S.correct} correct out of ${S.answered} in 60 seconds`;
+  else if(m==='survival') sub= S.lives>0? `You got through every question in this category! (${S.correct} correct) 🎉` : `${S.correct} correct before losing all 3 lives`;
+  else sub=`${S.correct} of ${S.qs.length} correct · ${acc}% accuracy. Practice makes perfect!`;
+  const prev=getBest(), isBest = val>0 && (prev==null || val>prev);
+  if(isBest) setBest(val);
+  $('seMode').textContent = `${SP_MODES[m].icon} ${SP_MODES[m].name} · ${S.cat==='all'?'🎁 Mixed':CATS[S.cat]}`;
+  $('seMain').textContent=main; $('seSub').textContent=sub;
+  $('seBest').textContent = isBest? (prev==null? '🌟 First personal best set!' : `🏆 New personal best! (old: ${fmtScore(prev)})`) : prev!=null? `Your best: ${fmtScore(prev)}` : '';
+  $('seHead').textContent = isBest? 'New record!' : acc>=90? 'Santa-level genius!' : acc>=70? 'Top elf!' : acc>=40? 'Not bad, elf!' : 'Back to the workshop!';
+  show('spEnd'); if(isBest || acc>=80){ rain('🎉',40); jingle(); } else rain('❄️',20); }
+$('spStart').onclick=spStart;
+$('spNext').onclick=spNext;
+$('spQuit').onclick=()=>{ S.playing=false; clearTimeout(S.nextT); MUSIC.setSpeed(null); MUSIC.want('regular'); show('spSetup'); spSetupRender(); };
+$('seAgain').onclick=spStart;
+$('seModes').onclick=()=>{ MUSIC.want('regular'); show('spSetup'); spSetupRender(); };
+$('seHome').onclick=()=>{ MUSIC.want('regular'); show('home'); };
+
+/* ================= HOME ================= */
+$('homeHint').textContent=`${QUESTIONS.length} Christmas questions · ${Object.keys(CATS).length} categories · music on 🎵`;
+$('goMulti').onclick=()=>{ audio(); MUSIC.unlock(); show('join'); setTimeout(()=>$('pinIn').focus(),50); };
+$('goSolo').onclick=()=>{ audio(); MUSIC.unlock(); show('spSetup'); spSetupRender(); };
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{ MUSIC.want('regular'); show(b.dataset.back); });
+
+</script>
+</body>
+</html>
