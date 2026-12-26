@@ -29,6 +29,10 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .tag{opacity:.85;margin:0 0 28px;font-size:18px}
 .card{background:#fff;color:var(--ink);border-radius:18px;padding:22px;width:min(360px,100%);
   box-shadow:0 10px 0 rgba(0,0,0,.25),0 20px 50px rgba(0,0,0,.35);position:relative}
+.hosttip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 18px;max-width:620px;margin:18px auto 64px;padding:14px 20px;border-radius:16px;
+  background:rgba(245,197,66,.14);border:2px solid var(--gold);font-size:17px;text-align:center}
+.hosttip small{display:block;opacity:.8;font-size:13px;margin-top:2px}
+.hostpw{color:var(--gold);letter-spacing:.08em;font-size:1.15em;-webkit-user-select:text;user-select:text}
 .card::before{content:"";position:absolute;top:-6px;right:-6px;bottom:-6px;left:-6px;inset:-6px;border-radius:22px;z-index:-1;
   background:repeating-linear-gradient(45deg,var(--red) 0 14px,#fff 14px 28px)}
 .card input{width:100%;font-size:24px;font-weight:600;text-align:center;padding:14px;border:3px solid #d8dde6;border-radius:10px;outline:none;color:var(--ink)}
@@ -206,6 +210,7 @@ body.spin{animation:spin 1.2s linear infinite}
     <button class="bigmode solo" id="goSolo"><span class="ic">🎄</span><b>Single player</b><small>Pick your own mode and play solo</small></button>
   </div>
   <p class="hint" id="homeHint"></p>
+  <div class="hosttip"><span>🔑 <b>Want to host?</b> The host code is now public: <b class="hostpw">9355BWL</b><small>Type it exactly like this. It is case sensitive.</small></span><button class="btn small" id="hostTipBtn">🎅 Host a game</button></div>
 </section>
 
 <!-- MULTIPLAYER: join with PIN -->
@@ -378,7 +383,8 @@ body.spin{animation:spin 1.2s linear infinite}
   <div class="card">
     <h2 style="margin:0 0 6px">🎅 Host login</h2>
     <p style="margin:0 0 6px;font-size:15px;opacity:.8">Hosts can create games, text players and… cause a little holiday chaos.</p>
-    <input id="codeIn" type="password" autocomplete="off" placeholder="Host code" style="width:100%;font-size:22px;font-weight:600;text-align:center;padding:12px;border:3px solid #d8dde6;border-radius:10px;margin-top:8px;color:var(--ink)">
+    <p style="margin:0;font-size:15px">The host code is public: <b style="letter-spacing:.08em">9355BWL</b> (case sensitive)</p>
+    <input id="codeIn" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Host code" style="width:100%;font-size:22px;font-weight:600;text-align:center;padding:12px;border:3px solid #d8dde6;border-radius:10px;margin-top:8px;color:var(--ink)">
     <button class="btn" id="loginBtn">Log in as host</button>
     <button class="btn ghost" id="loginCancel">Cancel</button>
     <div class="err" id="loginErr"></div>
@@ -1503,6 +1509,7 @@ addEventListener('beforeunload', e=>{ if(inGame()){ try{ P.room.presence({away:D
 /* ================= HOST LOGIN ================= */
 $('hostCorner').onclick=async()=>{ audio(); if(H.on){ if(H.room) await endGame(true); location.reload(); return; }
   $('loginErr').textContent=''; $('modal').classList.add('on'); setTimeout(()=>$('codeIn').focus(),50); };
+$('hostTipBtn').onclick=()=>$('hostCorner').click();
 $('loginCancel').onclick=()=>$('modal').classList.remove('on');
 const HOST_HASH='';
 async function sha(t){ if(!(window.crypto && crypto.subtle)) return sha256js(t); const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
@@ -1838,5 +1845,8 @@ $('goSolo').onclick=()=>{ audio(); MUSIC.unlock(); show('spSetup'); spSetupRende
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{ MUSIC.want('regular'); show(b.dataset.back); });
 
 </script>
+<!-- WHATS-NEW:START -->
+<script src="whats-new.js" defer></script>
+<!-- WHATS-NEW:END -->
 </body>
 </html>
